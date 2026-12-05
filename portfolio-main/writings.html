@@ -21,6 +21,8 @@
       }
       document.documentElement.dataset.theme = t;
       document.documentElement.dataset.loading = "";
+      document.documentElement.dataset.revealWait = "";
+      setTimeout(function () { delete document.documentElement.dataset.revealWait; }, 2500);
     })();
   </script>
   <script src="/theme.js" defer></script>

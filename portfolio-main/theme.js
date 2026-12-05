@@ -17,6 +17,25 @@
   if (document.readyState === 'complete') doneLoading();
   else window.addEventListener('load', doneLoading);
 
+  // Start the fade-in (see :root[data-reveal-wait] in styles.css) once the
+  // font and the images inside faded elements are ready, so it plays at full
+  // length on a first visit too. The <head> script also clears it after 2.5s.
+  function startReveal() {
+    requestAnimationFrame(function () {
+      delete root.dataset.revealWait;
+    });
+  }
+  var waits = [];
+  if (document.fonts && document.fonts.ready) waits.push(document.fonts.ready);
+  document.querySelectorAll('.reveal img').forEach(function (img) {
+    if (img.complete) return;
+    waits.push(new Promise(function (done) {
+      img.addEventListener('load', done);
+      img.addEventListener('error', done);
+    }));
+  });
+  Promise.all(waits).then(startReveal, startReveal);
+
   var button = document.querySelector('.theme-toggle');
   if (!button) return;
 
