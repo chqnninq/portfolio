@@ -1,29 +1,53 @@
-// Chess dot-matrix banner on the homepage (the .chess-banner block).
+// The Immortal Game (Anderssen v Kieseritzky, London 1851), drawn as a
+// dot-matrix chessboard in the homepage header, behind the profile photo and
+// name (the .chess-banner block).
 //
-// A small chessboard is drawn into an offscreen canvas at one pixel per dot:
-// checkered squares, chess-piece silhouettes, a slow diagonal light sweep and a
-// glow under the pointer. Each frame, that tiny image is read back and redrawn
-// as a grid of square dots in the page's text colour, sized by brightness.
-// Pieces make moves by their own rules every second or so: knights jump in an
-// L, bishops slide diagonally, pawns step forward and promote on the far file.
-// A captured piece fades out and a new one of the same kind appears elsewhere.
+// The full 8x8 board sits at the right end of the banner; its squares carry on,
+// fainter, across the rest of the banner. It starts from the position after
+// 16...Bc5 and plays the finish move by move, 17. Nd5 through 23. Be7#, holds
+// the mate, then fades and starts over. The caption shows the move just played.
 //
-// It pauses while scrolled out of view, and shows a single still frame for
-// people who have turned on reduced motion.
+// How it's drawn: each frame, the scene is painted into a tiny offscreen canvas
+// at one pixel per dot (squares, last-move highlight, check glow, piece
+// silhouettes, a slow light sweep and a glow under the pointer). That image is
+// read back and redrawn as square dots in the page's text colour, each sized by
+// its brightness. White's pieces are bright, Black's are dimmer. Dots under the
+// photo and name are dimmed so the text stays readable.
+//
+// It pauses while scrolled out of view. With reduced motion turned on, it shows
+// the final mating position as a still.
 (function () {
   var wrap = document.querySelector('.chess-banner');
   if (!wrap) return;
   var canvas = wrap.querySelector('canvas');
   var ctx = canvas && canvas.getContext && canvas.getContext('2d');
   if (!ctx) return;
+  var caption = wrap.querySelector('[data-chess-move]');
 
-  var PITCH = 4;          // CSS px from one dot to the next
-  var SQ = 15;            // dots per board square
-  var RANKS = 3;          // board rows (the banner is RANKS * SQ * PITCH px tall)
-  var MOVE_EVERY = 1400;  // ms between moves (randomised a little)
-  var MOVE_TIME = 650;    // ms a move takes
-  var FADE_TIME = 500;    // ms for a piece to appear or disappear
-  var SWEEP_TIME = 9000;  // ms for the light to cross the board
+  var PITCH = 2.25;       // CSS px from one dot to the next
+  var SQ = 10;            // dots per board square (8 x 10 x 2.25 = 180px tall)
+  var PLY_TIME = 1700;    // ms between moves
+  var MOVE_TIME = 600;    // ms a move takes to slide
+  var FADE_TIME = 450;    // ms for a captured piece to disappear
+  var END_HOLD = 5000;    // ms to hold the final position
+  var RESET_FADE = 900;   // ms to fade the pieces out and back in between loops
+  var SWEEP_TIME = 9000;  // ms for the light sweep to cross
+
+  // ---- The game ----
+  var UCI = ('e2e4 e7e5 f2f4 e5f4 f1c4 d8h4 e1f1 b7b5 c4b5 g8f6 g1f3 h4h6 d2d3 f6h5 ' +
+             'f3h4 h6g5 h4f5 c7c6 g2g4 h5f6 h1g1 c6b5 h2h4 g5g6 h4h5 g6g5 d1f3 f6g8 ' +
+             'c1f4 g5f6 b1c3 f8c5 c3d5 f6b2 f4d6 c5g1 e4e5 b2a1 f1e2 b8a6 f5g7 e8d8 ' +
+             'f3f6 g8f6 d6e7').split(' ');
+  var SAN = ['e4', 'e5', 'f4', 'exf4', 'Bc4', 'Qh4+', 'Kf1', 'b5', 'Bxb5', 'Nf6', 'Nf3', 'Qh6',
+             'd3', 'Nh5', 'Nh4', 'Qg5', 'Nf5', 'c6', 'g4', 'Nf6', 'Rg1', 'cxb5', 'h4', 'Qg6',
+             'h5', 'Qg5', 'Qf3', 'Ng8', 'Bxf4', 'Qf6', 'Nc3', 'Bc5', 'Nd5', 'Qxb2', 'Bd6!!',
+             'Bxg1', 'e5', 'Qxa1+', 'Ke2', 'Na6', 'Nxg7+', 'Kd8', 'Qf6+!!', 'Nxf6', 'Be7#'];
+  var START_PLY = 32;     // the animation starts after 16...Bc5
+
+  function label(i) {
+    var n = Math.floor(i / 2) + 1;
+    return i % 2 === 0 ? n + '. ' + SAN[i] : n + '… ' + SAN[i];
+  }
 
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -31,11 +55,12 @@
   var fctx = field.getContext('2d', { willReadFrequently: true });
 
   var cssW = 0, cssH = 0, dpr = 1, gx = 0;
-  var cols = 0, rows = RANKS * SQ, files = 0, ox = 0, edge = [];
+  var cols = 0, rows = 8 * SQ, bx = 0, edge = [], mask = null;
   var color = '#000';
-  var pieces = [];
+  var pieces = [], ply = START_PLY, lastMove = null, check = null;
+  var nextAt = 0, endAt = 0, fadeIn = -1e9, fadeOut = 0;
   var pointer = null;
-  var running = false, raf = 0, lastFrame = 0, nextMove = 0;
+  var running = false, raf = 0, lastFrame = 0;
 
   // ---- Piece silhouettes, rendered once from the Unicode chess glyphs ----
   var GLYPH = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' };
@@ -49,7 +74,7 @@
     g.font = '80px "Apple Symbols", "Segoe UI Symbol", "Noto Sans Symbols 2", "DejaVu Sans", serif';
     g.textAlign = 'center';
     g.textBaseline = 'alphabetic';
-    var ch = GLYPH[type] + '\uFE0E'; // \uFE0E asks for the text glyph, not an emoji
+    var ch = GLYPH[type] + '︎'; // ︎ asks for the text glyph, not an emoji
     g.lineWidth = 2.5;
     g.lineJoin = 'round';
     g.fillText(ch, S / 2, 80);
@@ -74,8 +99,9 @@
     return (sprites[type] = { c: c, sx: x0, sy: y0, sw: x1 - x0 + 1, sh: y1 - y0 + 1 });
   }
 
-  // ---- Board state and moves ----
-  function inside(f, r) { return f >= 0 && f < files && r >= 0 && r < RANKS; }
+  // ---- Board state ----
+  // Files a-h are f = 0-7, ranks 1-8 are r = 0-7. Side 0 is White, 1 is Black.
+  function square(s) { return [s.charCodeAt(0) - 97, +s.charAt(1) - 1]; }
   function at(f, r) {
     for (var i = 0; i < pieces.length; i++) {
       var p = pieces[i];
@@ -83,90 +109,84 @@
     }
     return null;
   }
+  function piece(type, side, f, r) {
+    return { type: type, side: side, f: f, r: r, pf: f, pr: r, t0: -1e9 };
+  }
 
-  var KNIGHT = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];
-  var ORTH = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  var DIAG = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
-
-  function moves(p) {
-    var out = [];
-    function slide(d, max) {
-      for (var k = 1; k <= max; k++) {
-        var f = p.f + d[0] * k, r = p.r + d[1] * k;
-        if (!inside(f, r)) break;
-        var q = at(f, r);
-        if (q) { if (q.side !== p.side) out.push([f, r]); break; }
-        out.push([f, r]);
+  function play(i, now, animate) {
+    var a = square(UCI[i].slice(0, 2)), b = square(UCI[i].slice(2, 4));
+    var mover = at(a[0], a[1]), victim = at(b[0], b[1]);
+    if (!mover) return;
+    if (victim) {
+      if (animate) victim.dying = now + MOVE_TIME * 0.6; // fades as the attacker lands
+      else pieces.splice(pieces.indexOf(victim), 1);
+    }
+    mover.pf = a[0]; mover.pr = a[1];
+    mover.f = b[0]; mover.r = b[1];
+    mover.t0 = animate ? now : -1e9;
+    lastMove = { from: a, to: b, t: animate ? now : -1e9 };
+    // Check or mate: a glow under the king of the side now to move.
+    check = null;
+    var kind = SAN[i].indexOf('#') >= 0 ? 'mate' : SAN[i].indexOf('+') >= 0 ? 'check' : null;
+    if (kind) {
+      var side = i % 2 === 0 ? 1 : 0;
+      for (var k = 0; k < pieces.length; k++) {
+        var p = pieces[k];
+        if (p.type === 'K' && p.side === side && !p.dying) {
+          check = { piece: p, kind: kind, t: animate ? now + MOVE_TIME : -1e9 };
+        }
       }
     }
-    var i;
-    if (p.type === 'N') for (i = 0; i < 8; i++) slide(KNIGHT[i], 1);
-    if (p.type === 'K') for (i = 0; i < 4; i++) { slide(ORTH[i], 1); slide(DIAG[i], 1); }
-    if (p.type === 'R' || p.type === 'Q') for (i = 0; i < 4; i++) slide(ORTH[i], 4);
-    if (p.type === 'B' || p.type === 'Q') for (i = 0; i < 4; i++) slide(DIAG[i], 4);
-    if (p.type === 'P') {
-      // Pawns advance along the long side of the board: left-to-right for one
-      // side, right-to-left for the other.
-      var f = p.f + (p.side === 0 ? 1 : -1);
-      if (inside(f, p.r) && !at(f, p.r)) out.push([f, p.r]);
-      [-1, 1].forEach(function (dr) {
-        var q = inside(f, p.r + dr) && at(f, p.r + dr);
-        if (q && q.side !== p.side) out.push([f, p.r + dr]);
-      });
-    }
-    return out;
+    if (caption) caption.textContent = label(i);
   }
 
-  function spawn(type, side, born) {
-    var empty = [];
-    for (var f = 0; f < files; f++) for (var r = 0; r < RANKS; r++) if (!at(f, r)) empty.push([f, r]);
-    if (!empty.length) return;
-    var s = empty[(Math.random() * empty.length) | 0];
-    pieces.push({ type: type, side: side, f: s[0], r: s[1], pf: s[0], pr: s[1], t0: -1e9, born: born });
-  }
-
-  function setup() {
+  function reset(now, toEnd) {
     pieces = [];
-    var lineup = [['K', 0], ['K', 1], ['N', 0], ['N', 1], ['B', 0], ['R', 1],
-                  ['Q', 0], ['B', 1], ['P', 0], ['P', 1], ['P', 0], ['P', 1]];
-    var n = Math.min(lineup.length, Math.floor(files * RANKS * 0.4));
-    for (var i = 0; i < n; i++) spawn(lineup[i][0], lineup[i][1], -1e9);
+    var back = 'RNBQKBNR';
+    for (var f = 0; f < 8; f++) {
+      pieces.push(piece(back.charAt(f), 0, f, 0), piece('P', 0, f, 1),
+                  piece('P', 1, f, 6), piece(back.charAt(f), 1, f, 7));
+    }
+    var upto = toEnd ? UCI.length : START_PLY;
+    for (var i = 0; i < upto; i++) play(i, now, false);
+    ply = upto;
+    if (!toEnd) { lastMove = null; check = null; }
+    fadeIn = now;
+    fadeOut = 0;
+    endAt = 0;
+    nextAt = now + PLY_TIME;
   }
 
-  function makeMove(now) {
-    var idle = pieces.filter(function (p) { return !p.dying && now - p.t0 > MOVE_TIME; });
-    for (var i = idle.length - 1; i > 0; i--) {
-      var j = (Math.random() * (i + 1)) | 0, t = idle[i];
-      idle[i] = idle[j];
-      idle[j] = t;
-    }
-    for (i = 0; i < idle.length; i++) {
-      var p = idle[i], m = moves(p);
-      if (!m.length) continue;
-      var to = m[(Math.random() * m.length) | 0];
-      var victim = at(to[0], to[1]);
-      if (victim) victim.dying = now + MOVE_TIME * 0.6; // fades as the attacker lands
-      p.pf = p.f; p.pr = p.r;
-      p.f = to[0]; p.r = to[1];
-      p.t0 = now;
-      if (p.type === 'P' && (p.f === 0 || p.f === files - 1)) p.promote = true;
+  function step(now) {
+    if (fadeOut) {
+      if (now - fadeOut > RESET_FADE) reset(now, false);
       return;
     }
+    if (endAt) {
+      if (now > endAt) fadeOut = now;
+      return;
+    }
+    if (now < nextAt) return;
+    play(ply, now, true);
+    ply++;
+    if (ply >= UCI.length) endAt = now + MOVE_TIME + END_HOLD;
+    nextAt = now + PLY_TIME;
   }
 
-  function update(now) {
+  function cleanUp(now) {
     for (var i = pieces.length - 1; i >= 0; i--) {
       var p = pieces[i];
-      if (p.promote && now - p.t0 >= MOVE_TIME) { p.type = 'Q'; p.promote = false; }
-      if (p.dying && now > p.dying + FADE_TIME) {
-        pieces.splice(i, 1);
-        spawn(p.type, p.side, now);
-      }
+      if (p.dying && now > p.dying + FADE_TIME) pieces.splice(i, 1);
     }
   }
 
   // ---- Drawing ----
   function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  function clamp01(x) { return Math.max(0, Math.min(1, x)); }
+
+  // Board coordinates (file, rank) to field pixels; rank 8 is at the top.
+  function sx(f) { return bx + f * SQ; }
+  function sy(r) { return (7 - r) * SQ; }
 
   function paintField(now) {
     var f, r;
@@ -175,53 +195,76 @@
     fctx.fillStyle = '#000';
     fctx.fillRect(0, 0, cols, rows);
 
-    // Squares (the board runs past the piece area to the edges, where it fades).
-    for (f = -1; ox + f * SQ < cols; f++) {
-      for (r = 0; r < RANKS; r++) {
-        fctx.fillStyle = (((f + r) % 2) + 2) % 2 === 0 ? '#2b2b2b' : '#101010';
-        fctx.fillRect(ox + f * SQ, r * SQ, SQ, SQ);
+    // Squares: the board itself, then fainter ones carrying on to the left.
+    for (f = -Math.ceil(bx / SQ); f < 8; f++) {
+      var onBoard = f >= 0;
+      for (r = 0; r < 8; r++) {
+        var light = (((f + r) % 2) + 2) % 2 === 1;
+        fctx.fillStyle = onBoard ? (light ? '#2b2b2b' : '#111') : (light ? '#1e1e1e' : '#0b0b0b');
+        fctx.fillRect(sx(f), sy(r), SQ, SQ);
       }
     }
 
     fctx.globalCompositeOperation = 'lighter';
 
-    // Diagonal light sweep.
+    // Last move: its two squares lit a little.
+    if (lastMove) {
+      var lm = clamp01((now - lastMove.t) / MOVE_TIME);
+      fctx.fillStyle = 'rgba(255,255,255,' + (0.1 * lm).toFixed(3) + ')';
+      fctx.fillRect(sx(lastMove.from[0]), sy(lastMove.from[1]), SQ, SQ);
+      fctx.fillRect(sx(lastMove.to[0]), sy(lastMove.to[1]), SQ, SQ);
+    }
+
+    // Check: a glow under the king; mate pulses.
+    if (check && now >= check.t) {
+      var kx = sx(check.piece.f) + SQ / 2, ky = sy(check.piece.r) + SQ / 2;
+      var strength = check.kind === 'mate' ? 0.32 + 0.14 * Math.sin((now - check.t) / 260) : 0.3;
+      var kg = fctx.createRadialGradient(kx, ky, 0, kx, ky, SQ * 0.9);
+      kg.addColorStop(0, 'rgba(255,255,255,' + strength.toFixed(3) + ')');
+      kg.addColorStop(1, 'rgba(255,255,255,0)');
+      fctx.fillStyle = kg;
+      fctx.fillRect(0, 0, cols, rows);
+    }
+
+    // Slow diagonal light sweep across the whole banner.
     var ph = reduce ? 0.62 : (now % SWEEP_TIME) / SWEEP_TIME;
     var cx = -0.3 * cols + ph * 1.6 * cols, cy = rows / 2;
-    var dx = 1, dy = 0.55, len = Math.sqrt(dx * dx + dy * dy), W = 32;
+    var dx = 1, dy = 0.55, len = Math.sqrt(dx * dx + dy * dy), W = 40;
     dx /= len; dy /= len;
     var g = fctx.createLinearGradient(cx - dx * W, cy - dy * W, cx + dx * W, cy + dy * W);
     g.addColorStop(0, 'rgba(255,255,255,0)');
-    g.addColorStop(0.5, 'rgba(255,255,255,0.3)');
+    g.addColorStop(0.5, 'rgba(255,255,255,0.2)');
     g.addColorStop(1, 'rgba(255,255,255,0)');
     fctx.fillStyle = g;
     fctx.fillRect(0, 0, cols, rows);
 
     // Glow under the pointer.
     if (pointer) {
-      var rg = fctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 20);
-      rg.addColorStop(0, 'rgba(255,255,255,0.32)');
+      var rg = fctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 24);
+      rg.addColorStop(0, 'rgba(255,255,255,0.28)');
       rg.addColorStop(1, 'rgba(255,255,255,0)');
       fctx.fillStyle = rg;
       fctx.fillRect(0, 0, cols, rows);
     }
 
-    // Pieces: one side bright, the other dimmer.
+    // Pieces, faded as a group between loops.
     fctx.globalCompositeOperation = 'source-over';
-    var scale = (SQ * 0.8) / sprite('K').sh;
+    var group = clamp01((now - fadeIn) / RESET_FADE);
+    if (fadeOut) group = 1 - clamp01((now - fadeOut) / RESET_FADE);
+    var scale = (SQ * 0.82) / sprite('K').sh;
     for (var i = 0; i < pieces.length; i++) {
       var p = pieces[i];
-      var t = Math.min(1, Math.max(0, (now - p.t0) / MOVE_TIME)), e = ease(t);
+      var t = clamp01((now - p.t0) / MOVE_TIME), e = ease(t);
       var pf = p.pf + (p.f - p.pf) * e, pr = p.pr + (p.r - p.pr) * e;
       var lift = Math.sin(Math.PI * t);
-      var a = (p.side === 0 ? 1 : 0.55) * Math.min(1, Math.max(0, (now - p.born) / FADE_TIME));
-      if (p.dying) a *= 1 - Math.min(1, Math.max(0, (now - p.dying) / FADE_TIME));
-      a = Math.min(1, a + 0.25 * lift * (a > 0 ? 1 : 0));
+      var a = p.side === 0 ? 1 : 0.38;
+      if (p.dying) a *= 1 - clamp01((now - p.dying) / FADE_TIME);
+      a = Math.min(1, a + 0.2 * lift * (a > 0 ? 1 : 0)) * group;
       if (a <= 0) continue;
       var s = sprite(p.type), k = scale * (1 + 0.1 * lift);
       var w = s.sw * k, h = s.sh * k;
-      var x = ox + (pf + 0.5) * SQ - w / 2;
-      var y = (pr + 1) * SQ - SQ * 0.1 - h - lift * SQ * 0.15;
+      var x = sx(pf) + SQ / 2 - w / 2;
+      var y = sy(pr) + SQ * 0.92 - h - lift * SQ * 0.15;
       fctx.globalAlpha = a;
       fctx.drawImage(s.c, s.sx, s.sy, s.sw, s.sh, x, y, w, h);
     }
@@ -230,7 +273,7 @@
 
   function draw(now) {
     if (!cols) return;
-    update(now);
+    cleanUp(now);
     paintField(now);
     var d = fctx.getImageData(0, 0, cols, rows).data;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -238,9 +281,10 @@
     ctx.fillStyle = color;
     for (var y = 0; y < rows; y++) {
       for (var x = 0; x < cols; x++) {
-        var v = (d[(y * cols + x) * 4] / 255) * edge[x];
+        var i = y * cols + x;
+        var v = (d[i * 4] / 255) * edge[x] * mask[i];
         if (v < 0.02) continue;
-        var s = Math.max(0.6, PITCH * 0.84 * Math.pow(v, 0.7));
+        var s = Math.max(0.5, PITCH * 0.86 * Math.pow(v, 0.7));
         ctx.globalAlpha = 0.22 + 0.78 * v;
         ctx.fillRect(gx + x * PITCH + (PITCH - s) / 2, y * PITCH + (PITCH - s) / 2, s, s);
       }
@@ -249,7 +293,37 @@
   }
 
   // ---- Sizing, theme, visibility, pointer ----
-  function smooth(a, b, x) { var t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+  function smooth(t) { t = clamp01(t); return t * t * (3 - 2 * t); }
+
+  // Dim the dots under the profile photo and the name (with a soft edge), so
+  // the text on top of the banner stays readable.
+  function buildMask(rect) {
+    mask = new Float32Array(cols * rows);
+    mask.fill(1);
+    var boxes = [];
+    var img = wrap.querySelector('.intro-portrait');
+    if (img) boxes.push(img.getBoundingClientRect());
+    var h1 = wrap.querySelector('h1');
+    if (h1) {
+      var range = document.createRange();
+      range.selectNodeContents(h1);
+      boxes.push(range.getBoundingClientRect()); // the text itself, not the full-width block
+    }
+    var PAD = 3, SOFT = 7;
+    boxes.forEach(function (b) {
+      if (!b.width) return;
+      var x0 = (b.left - rect.left - gx) / PITCH - PAD, x1 = (b.right - rect.left - gx) / PITCH + PAD;
+      var y0 = (b.top - rect.top) / PITCH - PAD, y1 = (b.bottom - rect.top) / PITCH + PAD;
+      for (var y = 0; y < rows; y++) {
+        for (var x = 0; x < cols; x++) {
+          var ddx = Math.max(x0 - x, 0, x - x1), ddy = Math.max(y0 - y, 0, y - y1);
+          var k = 1 - 0.75 * Math.max(0, 1 - Math.sqrt(ddx * ddx + ddy * ddy) / SOFT);
+          var i = y * cols + x;
+          if (k < mask[i]) mask[i] = k;
+        }
+      }
+    });
+  }
 
   function resize() {
     var rect = canvas.getBoundingClientRect();
@@ -259,18 +333,15 @@
     dpr = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
-    var nc = Math.floor(cssW / PITCH);
-    gx = (cssW - nc * PITCH) / 2;
-    if (nc !== cols) {
-      cols = nc;
-      field.width = cols;
-      field.height = rows;
-      files = Math.max(3, Math.floor(cols / SQ));
-      ox = (cols - files * SQ) / 2;
-      edge = [];
-      for (var x = 0; x < cols; x++) edge.push(smooth(0, 0.14, x / cols) * smooth(0, 0.14, 1 - x / cols));
-      setup();
-    }
+    cols = Math.floor(cssW / PITCH);
+    gx = cssW - cols * PITCH;      // grid flush with the right edge
+    bx = Math.max(0, cols - 8 * SQ); // the board at the right end
+    field.width = cols;
+    field.height = rows;
+    // The faint squares left of the board fade out towards the left edge.
+    edge = [];
+    for (var x = 0; x < cols; x++) edge.push(x >= bx ? 1 : 0.15 + 0.85 * smooth(x / Math.max(1, bx)));
+    buildMask(rect);
     draw(performance.now());
   }
 
@@ -282,16 +353,22 @@
     raf = requestAnimationFrame(loop);
     if (now - lastFrame < 33) return; // ~30 fps is plenty for this
     lastFrame = now;
-    if (now > nextMove) {
-      makeMove(now);
-      nextMove = now + MOVE_EVERY * (0.7 + 0.6 * Math.random());
-    }
+    step(now);
     draw(now);
   }
-  function start() { if (running || reduce) return; running = true; raf = requestAnimationFrame(loop); }
+  function start() {
+    if (running || reduce) return;
+    running = true;
+    // Don't fire a burst of moves for time spent off-screen.
+    var now = performance.now();
+    if (nextAt < now) nextAt = now + 400;
+    raf = requestAnimationFrame(loop);
+  }
   function stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; }
 
   readColor();
+  reset(performance.now(), reduce);
+  if (!reduce && caption) caption.textContent = label(START_PLY - 1);
   resize();
 
   new MutationObserver(function () {
@@ -310,9 +387,12 @@
     start();
   }
 
-  canvas.addEventListener('pointermove', function (e) {
+  wrap.addEventListener('pointermove', function (e) {
     var rect = canvas.getBoundingClientRect();
     pointer = { x: (e.clientX - rect.left - gx) / PITCH, y: (e.clientY - rect.top) / PITCH };
   });
-  canvas.addEventListener('pointerleave', function () { pointer = null; });
+  wrap.addEventListener('pointerleave', function () { pointer = null; });
+
+  // The name's width changes once the web font loads; re-measure then.
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
 })();

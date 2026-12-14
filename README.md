@@ -26,7 +26,7 @@ To restore it, move it back into `portfolio-main/` and re-add the `Resume` link 
 - `hover-video.js` — videos marked `data-hover-play` (e.g. the Colare tile) rest on their final frame and play from the start while hovered. Give each one a `poster` (its last frame) and `muted playsinline`.
 - Fade-in — on every page load, elements with class `reveal` and `style="--i:N"` fade in one after another (100 ms apart); the top bar stays put. Give new pages' content blocks the same class and numbering.
 - `music.js` + the `.music` block at the top of each page — the song player in the top left. It links to the track on Spotify and plays Spotify's 30-second preview (`data-preview`). To change the song, edit the link, title, artist and `data-preview` URL in each page.
-- `chess-banner.js` + the `.chess-banner` block on the homepage — the dot-matrix chessboard under the intro. Pieces move by their own rules on a ~1.4 s timer, with a slow light sweep and a glow under the pointer. Speeds and sizes are the constants at the top of the file. It pauses when scrolled out of view and shows a still frame with reduced motion.
+- `chess-banner.js` + the `.chess-banner` block on the homepage — the dot-matrix chessboard behind the profile photo and name. It replays the finish of the Immortal Game (Anderssen v Kieseritzky, 1851) from 17. Nd5 to 23. Be7#, then loops; the caption under it shows each move. Timings are the constants at the top of the file. It pauses when scrolled out of view and shows the final position as a still with reduced motion.
 - `fonts/inter-latin.woff2` — Inter, self-hosted and preloaded on every page so text never draws in a fallback font first.
 - `public/profile.jpg`, `favicon.png` — portrait and favicon.
 - `CNAME` — custom domain (`channingchen.me`).

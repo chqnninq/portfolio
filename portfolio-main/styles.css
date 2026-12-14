@@ -437,16 +437,69 @@ hr {
   margin-top: 1.4rem;
 }
 
-/* Homepage chess banner, drawn by chess-banner.js (3 board rows x 15 dots x 4px) */
+/* Homepage header: the chess banner (chess-banner.js) behind the profile photo
+   and name. It's 180px tall: an 8x8 board of 10-dot squares at 2.25px, at the
+   right end, with fainter squares carrying on to the left. The script dims the
+   dots under the photo and name so they stay readable. */
 .chess-banner {
-  margin-top: 2.75rem;
+  position: relative;
+  min-height: 180px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: 1.25rem;
+  margin-bottom: 2.5rem;
 }
 
 .chess-banner canvas {
-  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 100%;
   height: 180px;
   color: var(--text);
+}
+
+.chess-caption {
+  position: absolute;
+  top: calc(180px + 0.5rem);
+  right: 0;
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.chess-banner .intro-portrait,
+.chess-banner h1 {
+  position: relative;
+  z-index: 1;
+}
+
+.chess-banner h1 {
+  margin-bottom: 0;
+  align-self: flex-start;
+}
+
+/* Phones: the board would sit under the name, so stack instead: board and
+   caption first, then the photo and name. */
+@media (max-width: 560px) {
+  .chess-banner {
+    min-height: 0;
+    padding-bottom: 0;
+  }
+
+  .chess-banner canvas {
+    position: static;
+  }
+
+  .chess-caption {
+    position: static;
+    align-self: flex-end;
+    margin: 0.4rem 0 1.5rem;
+  }
 }
 
 .intro-portrait {
