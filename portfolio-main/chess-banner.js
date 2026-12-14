@@ -7,8 +7,7 @@
 // of the banner, and on narrow screens the board is cropped from the left. It
 // starts from the real position after 20. Ke2 and plays the last six moves,
 // 20...Na6 through 23. Be7#. The knight and queen slide in from below the view.
-// It holds the mate, then fades and starts over. The caption shows the move
-// just played.
+// It holds the mate, then fades and starts over.
 //
 // How it's drawn: each frame, the scene is painted into a tiny offscreen canvas
 // at one pixel per dot (squares, last-move highlight, check glow, piece
@@ -25,7 +24,6 @@
   var canvas = wrap.querySelector('canvas');
   var ctx = canvas && canvas.getContext && canvas.getContext('2d');
   if (!ctx) return;
-  var caption = wrap.querySelector('[data-chess-move]');
 
   var PITCH = 5;          // CSS px from one dot to the next
   var SQ = 12;            // dots per board square
@@ -47,11 +45,6 @@
              'h5', 'Qg5', 'Qf3', 'Ng8', 'Bxf4', 'Qf6', 'Nc3', 'Bc5', 'Nd5', 'Qxb2', 'Bd6!!',
              'Bxg1', 'e5', 'Qxa1+', 'Ke2', 'Na6', 'Nxg7+', 'Kd8', 'Qf6+!!', 'Nxf6', 'Be7#'];
   var START_PLY = 39;     // the animation starts after 20. Ke2
-
-  function label(i) {
-    var n = Math.floor(i / 2) + 1;
-    return i % 2 === 0 ? n + '. ' + SAN[i] : n + '… ' + SAN[i];
-  }
 
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -103,24 +96,6 @@
     return (sprites[type] = { c: c, sx: x0, sy: y0, sw: x1 - x0 + 1, sh: y1 - y0 + 1 });
   }
 
-  // ---- Move line: crossfades from one move to the next ----
-  var CAPTION_FADE = 350; // ms; matches the transition in styles.css
-  var captionTimer = 0;
-  function setCaption(text, fade) {
-    if (!caption) return;
-    clearTimeout(captionTimer);
-    if (!fade) {
-      caption.textContent = text;
-      caption.style.opacity = '';
-      return;
-    }
-    caption.style.opacity = '0';
-    captionTimer = setTimeout(function () {
-      caption.textContent = text;
-      caption.style.opacity = '';
-    }, CAPTION_FADE);
-  }
-
   // ---- Board state ----
   // Files a-h are f = 0-7, ranks 1-8 are r = 0-7. Side 0 is White, 1 is Black.
   function square(s) { return [s.charCodeAt(0) - 97, +s.charAt(1) - 1]; }
@@ -159,7 +134,6 @@
         }
       }
     }
-    if (animate) setCaption(label(i), true);
   }
 
   function reset(now, toEnd) {
@@ -172,7 +146,6 @@
     var upto = toEnd ? UCI.length : START_PLY;
     for (var i = 0; i < upto; i++) play(i, now, false);
     ply = upto;
-    setCaption(label(upto - 1), !toEnd && pieces.length > 0 && caption && caption.textContent !== '');
     if (!toEnd) { lastMove = null; check = null; }
     fadeIn = now;
     fadeOut = 0;
