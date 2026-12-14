@@ -27,9 +27,9 @@
   if (!ctx) return;
   var caption = wrap.querySelector('[data-chess-move]');
 
-  var PITCH = 5;          // CSS px from one dot to the next
-  var SQ = 12;            // dots per board square
-  var VIEW = 3;           // ranks shown, from the top (3 x 12 x 5 = 180px tall)
+  var PITCH = 3;          // CSS px from one dot to the next
+  var SQ = 20;            // dots per board square
+  var VIEW = 3;           // ranks shown, from the top (3 x 20 x 3 = 180px tall)
   var PLY_TIME = 2800;    // ms between moves
   var MOVE_TIME = 1000;   // ms a move takes to slide
   var FADE_TIME = 700;    // ms for a captured piece to disappear
@@ -103,6 +103,24 @@
     return (sprites[type] = { c: c, sx: x0, sy: y0, sw: x1 - x0 + 1, sh: y1 - y0 + 1 });
   }
 
+  // ---- Move line: crossfades from one move to the next ----
+  var CAPTION_FADE = 350; // ms; matches the transition in styles.css
+  var captionTimer = 0;
+  function setCaption(text, fade) {
+    if (!caption) return;
+    clearTimeout(captionTimer);
+    if (!fade) {
+      caption.textContent = text;
+      caption.style.opacity = '';
+      return;
+    }
+    caption.style.opacity = '0';
+    captionTimer = setTimeout(function () {
+      caption.textContent = text;
+      caption.style.opacity = '';
+    }, CAPTION_FADE);
+  }
+
   // ---- Board state ----
   // Files a-h are f = 0-7, ranks 1-8 are r = 0-7. Side 0 is White, 1 is Black.
   function square(s) { return [s.charCodeAt(0) - 97, +s.charAt(1) - 1]; }
@@ -141,7 +159,7 @@
         }
       }
     }
-    if (caption) caption.textContent = label(i);
+    if (animate) setCaption(label(i), true);
   }
 
   function reset(now, toEnd) {
@@ -154,6 +172,7 @@
     var upto = toEnd ? UCI.length : START_PLY;
     for (var i = 0; i < upto; i++) play(i, now, false);
     ply = upto;
+    setCaption(label(upto - 1), !toEnd && pieces.length > 0 && caption && caption.textContent !== '');
     if (!toEnd) { lastMove = null; check = null; }
     fadeIn = now;
     fadeOut = 0;
@@ -229,7 +248,7 @@
     // Slow diagonal light sweep across the whole banner.
     var ph = reduce ? 0.62 : (now % SWEEP_TIME) / SWEEP_TIME;
     var cx = -0.3 * cols + ph * 1.6 * cols, cy = rows / 2;
-    var dx = 1, dy = 0.55, len = Math.sqrt(dx * dx + dy * dy), W = 30;
+    var dx = 1, dy = 0.55, len = Math.sqrt(dx * dx + dy * dy), W = 50;
     dx /= len; dy /= len;
     var g = fctx.createLinearGradient(cx - dx * W, cy - dy * W, cx + dx * W, cy + dy * W);
     g.addColorStop(0, 'rgba(255,255,255,0)');
@@ -240,7 +259,7 @@
 
     // Glow under the pointer.
     if (pointer) {
-      var rg = fctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 18);
+      var rg = fctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 30);
       rg.addColorStop(0, 'rgba(255,255,255,0.28)');
       rg.addColorStop(1, 'rgba(255,255,255,0)');
       fctx.fillStyle = rg;
@@ -287,7 +306,7 @@
     for (var y = 0; y < rows; y++) {
       for (var x = 0; x < cols; x++) {
         var i = y * cols + x;
-        var v = (d[i * 4] / 255) * edge[x] * mask[i];
+        var v = (d[i * 4] / 255) * edge[x] * mask[i] * intensity;
         if (v < 0.02) continue;
         var s = Math.max(0.5, PITCH * 0.86 * Math.pow(v, 0.7));
         ctx.globalAlpha = 0.22 + 0.78 * v;
@@ -314,7 +333,7 @@
       range.selectNodeContents(h1);
       boxes.push(range.getBoundingClientRect()); // the text itself, not the full-width block
     }
-    var PAD = 2, SOFT = 5;
+    var PAD = 3, SOFT = 8;
     boxes.forEach(function (b) {
       if (!b.width) return;
       var x0 = (b.left - rect.left - gx) / PITCH - PAD, x1 = (b.right - rect.left - gx) / PITCH + PAD;
@@ -350,7 +369,12 @@
     draw(performance.now());
   }
 
-  function readColor() { color = getComputedStyle(canvas).color || '#000'; }
+  // The dots are dimmer in dark mode, where full brightness is too loud.
+  var intensity = 1;
+  function readColor() {
+    color = getComputedStyle(canvas).color || '#000';
+    intensity = document.documentElement.dataset.theme === 'dark' ? 0.62 : 1;
+  }
 
   function loop(now) {
     raf = 0;
@@ -373,7 +397,6 @@
 
   readColor();
   reset(performance.now(), reduce);
-  if (!reduce && caption) caption.textContent = label(START_PLY - 1);
   resize();
 
   new MutationObserver(function () {
