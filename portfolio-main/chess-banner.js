@@ -292,8 +292,8 @@
   // ---- Sizing, theme, visibility, pointer ----
   function smooth(t) { t = clamp01(t); return t * t * (3 - 2 * t); }
 
-  // Dim the dots under the profile photo and the name (with a soft edge), so
-  // the text on top of the banner stays readable.
+  // Dim the dots under the profile photo, the name and the game title (with a
+  // soft edge), so the text on top of the banner stays readable.
   function buildMask(rect) {
     mask = new Float32Array(cols * rows);
     mask.fill(1);
@@ -306,6 +306,8 @@
       range.selectNodeContents(h1);
       boxes.push(range.getBoundingClientRect()); // the text itself, not the full-width block
     }
+    var title = wrap.querySelector('.chess-title a');
+    if (title) boxes.push(title.getBoundingClientRect());
     var PAD = 2, SOFT = 5;
     boxes.forEach(function (b) {
       if (!b.width) return;

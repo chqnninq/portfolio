@@ -440,11 +440,11 @@ hr {
 /* Homepage header: the chess banner (chess-banner.js) behind the profile photo
    and name. It's 180px tall: the top three ranks of the board (12-dot squares
    at 5px) at the right end, with fainter squares carrying on to the left. The
-   script dims the dots under the photo and name so they stay readable. */
+   script dims the dots under the photo, name and game title so they stay
+   readable. */
 .chess-banner {
-  --chess-top: 1.75rem; /* room for the game's name above the board */
   position: relative;
-  min-height: calc(180px + var(--chess-top));
+  min-height: 180px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -454,18 +454,21 @@ hr {
 
 .chess-banner canvas {
   position: absolute;
-  top: var(--chess-top);
+  top: 0;
   left: 0;
   width: 100%;
   height: 180px;
   color: var(--text);
 }
 
-/* The game's name above the board, linking to its Wikipedia page. */
+/* The game's name in the bottom-right corner of the board (g6-h6, which stay
+   empty throughout), linking to its Wikipedia page. The script dims the dots
+   behind it. */
 .chess-banner .chess-title {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: calc(180px - 1.75rem);
+  right: 0.25rem;
+  z-index: 1;
   margin: 0; /* not the intro's gap between paragraphs */
   font-size: 0.8125rem;
   line-height: 1.4;
@@ -475,6 +478,23 @@ hr {
 
 .chess-title a:hover {
   color: var(--muted);
+}
+
+/* Phones: there's no room for the title beside the name, so it sits just
+   above the board instead. */
+@media (max-width: 560px) {
+  .chess-banner {
+    min-height: calc(180px + 1.75rem);
+  }
+
+  .chess-banner canvas {
+    top: 1.75rem;
+  }
+
+  .chess-banner .chess-title {
+    top: 0;
+    right: 0;
+  }
 }
 
 .chess-banner .intro-portrait,
