@@ -30,12 +30,12 @@
   var PITCH = 5;          // CSS px from one dot to the next
   var SQ = 12;            // dots per board square
   var VIEW = 3;           // ranks shown, from the top (3 x 12 x 5 = 180px tall)
-  var PLY_TIME = 1700;    // ms between moves
-  var MOVE_TIME = 600;    // ms a move takes to slide
-  var FADE_TIME = 450;    // ms for a captured piece to disappear
-  var END_HOLD = 5000;    // ms to hold the final position
-  var RESET_FADE = 900;   // ms to fade the pieces out and back in between loops
-  var SWEEP_TIME = 9000;  // ms for the light sweep to cross
+  var PLY_TIME = 2800;    // ms between moves
+  var MOVE_TIME = 1000;   // ms a move takes to slide
+  var FADE_TIME = 700;    // ms for a captured piece to disappear
+  var END_HOLD = 6000;    // ms to hold the final position
+  var RESET_FADE = 1200;  // ms to fade the pieces out and back in between loops
+  var SWEEP_TIME = 12000; // ms for the light sweep to cross
 
   // ---- The game ----
   var UCI = ('e2e4 e7e5 f2f4 e5f4 f1c4 d8h4 e1f1 b7b5 c4b5 g8f6 g1f3 h4h6 d2d3 f6h5 ' +
