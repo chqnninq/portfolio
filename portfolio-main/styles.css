@@ -438,8 +438,8 @@ hr {
 }
 
 /* Homepage header: the chess banner (chess-banner.js) behind the profile photo
-   and name. It's 180px tall: the top three ranks of the board (20-dot squares
-   at 3px) at the right end, with fainter squares carrying on to the left. The script dims the
+   and name. It's 180px tall: the top three ranks of the board (12-dot squares
+   at 5px) at the right end, with fainter squares carrying on to the left. The script dims the
    dots under the photo and name so they stay readable. */
 .chess-banner {
   --chess-top: 1.75rem; /* room for the game's name above the board */

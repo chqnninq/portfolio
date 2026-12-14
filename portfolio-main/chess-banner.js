@@ -27,9 +27,9 @@
   if (!ctx) return;
   var caption = wrap.querySelector('[data-chess-move]');
 
-  var PITCH = 3;          // CSS px from one dot to the next
-  var SQ = 20;            // dots per board square
-  var VIEW = 3;           // ranks shown, from the top (3 x 20 x 3 = 180px tall)
+  var PITCH = 5;          // CSS px from one dot to the next
+  var SQ = 12;            // dots per board square
+  var VIEW = 3;           // ranks shown, from the top (3 x 12 x 5 = 180px tall)
   var PLY_TIME = 2800;    // ms between moves
   var MOVE_TIME = 1000;   // ms a move takes to slide
   var FADE_TIME = 700;    // ms for a captured piece to disappear
@@ -248,7 +248,7 @@
     // Slow diagonal light sweep across the whole banner.
     var ph = reduce ? 0.62 : (now % SWEEP_TIME) / SWEEP_TIME;
     var cx = -0.3 * cols + ph * 1.6 * cols, cy = rows / 2;
-    var dx = 1, dy = 0.55, len = Math.sqrt(dx * dx + dy * dy), W = 50;
+    var dx = 1, dy = 0.55, len = Math.sqrt(dx * dx + dy * dy), W = 30;
     dx /= len; dy /= len;
     var g = fctx.createLinearGradient(cx - dx * W, cy - dy * W, cx + dx * W, cy + dy * W);
     g.addColorStop(0, 'rgba(255,255,255,0)');
@@ -259,7 +259,7 @@
 
     // Glow under the pointer.
     if (pointer) {
-      var rg = fctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 30);
+      var rg = fctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 18);
       rg.addColorStop(0, 'rgba(255,255,255,0.28)');
       rg.addColorStop(1, 'rgba(255,255,255,0)');
       fctx.fillStyle = rg;
@@ -333,7 +333,7 @@
       range.selectNodeContents(h1);
       boxes.push(range.getBoundingClientRect()); // the text itself, not the full-width block
     }
-    var PAD = 3, SOFT = 8;
+    var PAD = 2, SOFT = 5;
     boxes.forEach(function (b) {
       if (!b.width) return;
       var x0 = (b.left - rect.left - gx) / PITCH - PAD, x1 = (b.right - rect.left - gx) / PITCH + PAD;
