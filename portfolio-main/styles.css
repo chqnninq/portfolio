@@ -438,12 +438,13 @@ hr {
 }
 
 /* Homepage header: the chess banner (chess-banner.js) behind the profile photo
-   and name. It's 180px tall: an 8x8 board of 10-dot squares at 2.25px, at the
-   right end, with fainter squares carrying on to the left. The script dims the
+   and name. It's 180px tall: the top three ranks of the board (12-dot squares
+   at 5px) at the right end, with fainter squares carrying on to the left. The script dims the
    dots under the photo and name so they stay readable. */
 .chess-banner {
+  --chess-top: 1.75rem; /* room for the game's name above the board */
   position: relative;
-  min-height: 180px;
+  min-height: calc(180px + var(--chess-top));
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -453,16 +454,17 @@ hr {
 
 .chess-banner canvas {
   position: absolute;
-  top: 0;
+  top: var(--chess-top);
   left: 0;
   width: 100%;
   height: 180px;
   color: var(--text);
 }
 
+/* The game's name above the board, the current move below it. */
+.chess-title,
 .chess-caption {
   position: absolute;
-  top: calc(180px + 0.5rem);
   right: 0;
   margin: 0;
   font-size: 0.8125rem;
@@ -470,6 +472,19 @@ hr {
   color: var(--faint);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.chess-banner .chess-title,
+.chess-banner .chess-caption {
+  margin: 0; /* not the intro's gap between paragraphs */
+}
+
+.chess-title {
+  top: 0;
+}
+
+.chess-caption {
+  top: calc(var(--chess-top) + 180px + 0.5rem);
 }
 
 .chess-banner .intro-portrait,
@@ -481,25 +496,6 @@ hr {
 .chess-banner h1 {
   margin-bottom: 0;
   align-self: flex-start;
-}
-
-/* Phones: the board would sit under the name, so stack instead: board and
-   caption first, then the photo and name. */
-@media (max-width: 560px) {
-  .chess-banner {
-    min-height: 0;
-    padding-bottom: 0;
-  }
-
-  .chess-banner canvas {
-    position: static;
-  }
-
-  .chess-caption {
-    position: static;
-    align-self: flex-end;
-    margin: 0.4rem 0 1.5rem;
-  }
 }
 
 .intro-portrait {

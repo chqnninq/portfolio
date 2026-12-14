@@ -2,10 +2,13 @@
 // dot-matrix chessboard in the homepage header, behind the profile photo and
 // name (the .chess-banner block).
 //
-// The full 8x8 board sits at the right end of the banner; its squares carry on,
-// fainter, across the rest of the banner. It starts from the position after
-// 16...Bc5 and plays the finish move by move, 17. Nd5 through 23. Be7#, holds
-// the mate, then fades and starts over. The caption shows the move just played.
+// The banner shows the top three ranks (8, 7 and 6) of the board, at the right
+// end, where the mate happens; the squares carry on, fainter, across the rest
+// of the banner, and on narrow screens the board is cropped from the left. It
+// starts from the real position after 20. Ke2 and plays the last six moves,
+// 20...Na6 through 23. Be7#. The knight and queen slide in from below the view.
+// It holds the mate, then fades and starts over. The caption shows the move
+// just played.
 //
 // How it's drawn: each frame, the scene is painted into a tiny offscreen canvas
 // at one pixel per dot (squares, last-move highlight, check glow, piece
@@ -24,8 +27,9 @@
   if (!ctx) return;
   var caption = wrap.querySelector('[data-chess-move]');
 
-  var PITCH = 2.25;       // CSS px from one dot to the next
-  var SQ = 10;            // dots per board square (8 x 10 x 2.25 = 180px tall)
+  var PITCH = 5;          // CSS px from one dot to the next
+  var SQ = 12;            // dots per board square
+  var VIEW = 3;           // ranks shown, from the top (3 x 12 x 5 = 180px tall)
   var PLY_TIME = 1700;    // ms between moves
   var MOVE_TIME = 600;    // ms a move takes to slide
   var FADE_TIME = 450;    // ms for a captured piece to disappear
@@ -42,7 +46,7 @@
              'd3', 'Nh5', 'Nh4', 'Qg5', 'Nf5', 'c6', 'g4', 'Nf6', 'Rg1', 'cxb5', 'h4', 'Qg6',
              'h5', 'Qg5', 'Qf3', 'Ng8', 'Bxf4', 'Qf6', 'Nc3', 'Bc5', 'Nd5', 'Qxb2', 'Bd6!!',
              'Bxg1', 'e5', 'Qxa1+', 'Ke2', 'Na6', 'Nxg7+', 'Kd8', 'Qf6+!!', 'Nxf6', 'Be7#'];
-  var START_PLY = 32;     // the animation starts after 16...Bc5
+  var START_PLY = 39;     // the animation starts after 20. Ke2
 
   function label(i) {
     var n = Math.floor(i / 2) + 1;
@@ -55,7 +59,7 @@
   var fctx = field.getContext('2d', { willReadFrequently: true });
 
   var cssW = 0, cssH = 0, dpr = 1, gx = 0;
-  var cols = 0, rows = 8 * SQ, bx = 0, edge = [], mask = null;
+  var cols = 0, rows = VIEW * SQ, bx = 0, edge = [], mask = null;
   var color = '#000';
   var pieces = [], ply = START_PLY, lastMove = null, check = null;
   var nextAt = 0, endAt = 0, fadeIn = -1e9, fadeOut = 0;
@@ -196,9 +200,9 @@
     fctx.fillRect(0, 0, cols, rows);
 
     // Squares: the board itself, then fainter ones carrying on to the left.
-    for (f = -Math.ceil(bx / SQ); f < 8; f++) {
+    for (f = Math.min(0, -Math.ceil(bx / SQ)); f < 8; f++) {
       var onBoard = f >= 0;
-      for (r = 0; r < 8; r++) {
+      for (r = 8 - VIEW; r < 8; r++) {
         var light = (((f + r) % 2) + 2) % 2 === 1;
         fctx.fillStyle = onBoard ? (light ? '#2b2b2b' : '#111') : (light ? '#1e1e1e' : '#0b0b0b');
         fctx.fillRect(sx(f), sy(r), SQ, SQ);
@@ -215,21 +219,17 @@
       fctx.fillRect(sx(lastMove.to[0]), sy(lastMove.to[1]), SQ, SQ);
     }
 
-    // Check: a glow under the king; mate pulses.
+    // Check: the king's square lights up (the king itself pulses at mate; see
+    // the pieces below).
     if (check && now >= check.t) {
-      var kx = sx(check.piece.f) + SQ / 2, ky = sy(check.piece.r) + SQ / 2;
-      var strength = check.kind === 'mate' ? 0.32 + 0.14 * Math.sin((now - check.t) / 260) : 0.3;
-      var kg = fctx.createRadialGradient(kx, ky, 0, kx, ky, SQ * 0.9);
-      kg.addColorStop(0, 'rgba(255,255,255,' + strength.toFixed(3) + ')');
-      kg.addColorStop(1, 'rgba(255,255,255,0)');
-      fctx.fillStyle = kg;
-      fctx.fillRect(0, 0, cols, rows);
+      fctx.fillStyle = 'rgba(255,255,255,0.12)';
+      fctx.fillRect(sx(check.piece.f), sy(check.piece.r), SQ, SQ);
     }
 
     // Slow diagonal light sweep across the whole banner.
     var ph = reduce ? 0.62 : (now % SWEEP_TIME) / SWEEP_TIME;
     var cx = -0.3 * cols + ph * 1.6 * cols, cy = rows / 2;
-    var dx = 1, dy = 0.55, len = Math.sqrt(dx * dx + dy * dy), W = 40;
+    var dx = 1, dy = 0.55, len = Math.sqrt(dx * dx + dy * dy), W = 30;
     dx /= len; dy /= len;
     var g = fctx.createLinearGradient(cx - dx * W, cy - dy * W, cx + dx * W, cy + dy * W);
     g.addColorStop(0, 'rgba(255,255,255,0)');
@@ -240,7 +240,7 @@
 
     // Glow under the pointer.
     if (pointer) {
-      var rg = fctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 24);
+      var rg = fctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 18);
       rg.addColorStop(0, 'rgba(255,255,255,0.28)');
       rg.addColorStop(1, 'rgba(255,255,255,0)');
       fctx.fillStyle = rg;
@@ -257,9 +257,14 @@
       var t = clamp01((now - p.t0) / MOVE_TIME), e = ease(t);
       var pf = p.pf + (p.f - p.pf) * e, pr = p.pr + (p.r - p.pr) * e;
       var lift = Math.sin(Math.PI * t);
-      var a = p.side === 0 ? 1 : 0.38;
+      var a = p.side === 0 ? 1 : 0.45;
       if (p.dying) a *= 1 - clamp01((now - p.dying) / FADE_TIME);
-      a = Math.min(1, a + 0.2 * lift * (a > 0 ? 1 : 0)) * group;
+      a = Math.min(1, a + 0.2 * lift * (a > 0 ? 1 : 0));
+      if (check && p === check.piece && now >= check.t) {
+        // In check: brighter. Mated: pulses between dim and bright.
+        a = check.kind === 'mate' ? 0.6 + 0.4 * Math.sin((now - check.t) / 220 - Math.PI / 2) : 0.75;
+      }
+      a *= group;
       if (a <= 0) continue;
       var s = sprite(p.type), k = scale * (1 + 0.1 * lift);
       var w = s.sw * k, h = s.sh * k;
@@ -309,7 +314,7 @@
       range.selectNodeContents(h1);
       boxes.push(range.getBoundingClientRect()); // the text itself, not the full-width block
     }
-    var PAD = 3, SOFT = 7;
+    var PAD = 2, SOFT = 5;
     boxes.forEach(function (b) {
       if (!b.width) return;
       var x0 = (b.left - rect.left - gx) / PITCH - PAD, x1 = (b.right - rect.left - gx) / PITCH + PAD;
@@ -335,12 +340,12 @@
     canvas.height = Math.round(cssH * dpr);
     cols = Math.floor(cssW / PITCH);
     gx = cssW - cols * PITCH;      // grid flush with the right edge
-    bx = Math.max(0, cols - 8 * SQ); // the board at the right end
+    bx = cols - 8 * SQ;            // the board at the right end (cropped on the left if too narrow)
     field.width = cols;
     field.height = rows;
     // The faint squares left of the board fade out towards the left edge.
     edge = [];
-    for (var x = 0; x < cols; x++) edge.push(x >= bx ? 1 : 0.15 + 0.85 * smooth(x / Math.max(1, bx)));
+    for (var x = 0; x < cols; x++) edge.push(x >= bx ? 1 : 0.15 + 0.85 * smooth(x / bx));
     buildMask(rect);
     draw(performance.now());
   }
