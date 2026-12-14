@@ -437,6 +437,18 @@ hr {
   margin-top: 1.4rem;
 }
 
+/* Homepage chess banner, drawn by chess-banner.js (3 board rows x 15 dots x 4px) */
+.chess-banner {
+  margin-top: 2.75rem;
+}
+
+.chess-banner canvas {
+  display: block;
+  width: 100%;
+  height: 180px;
+  color: var(--text);
+}
+
 .intro-portrait {
   width: 74px;
   height: 74px;
