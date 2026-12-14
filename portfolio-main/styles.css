@@ -61,74 +61,6 @@ body {
   font-feature-settings: 'kern' 1, 'liga' 1, 'calt' 1;
 }
 
-/* ---------------------------------------------------------------
-   Grained paper background
-   A radial wash in the site's own colour, with two fixed grain images
-   blended over it: images/paper.jpg under the content (body::before) and
-   images/paper-ink.jpg over it (body::after). The images are pre-rendered
-   from the Paper Shaders paper texture (github.com/paper-design/shaders),
-   so the grain is plain CSS and cached between pages.
-   --------------------------------------------------------------- */
-
-:root {
-  --paper-0: #f6f4ec;
-  --paper-1: #f3f1e9;
-  --paper-2: #eeece4;
-}
-
-:root[data-theme='dark'] {
-  --paper-0: #121211;
-  --paper-1: #0a0a09;
-  --paper-2: #050504;
-}
-
-
-html {
-  background-color: var(--paper-1);
-}
-
-body {
-  background: radial-gradient(circle at 20% 15%, var(--paper-0), var(--paper-1) 45%, var(--paper-2)) fixed;
-  min-height: 100vh;
-}
-
-body::before,
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background-position: center;
-  background-size: cover;
-}
-
-body::before {
-  z-index: 0;
-  background-image: url('/images/paper.jpg');
-  opacity: 0.3;
-  mix-blend-mode: multiply;
-  filter: brightness(1.1);
-}
-
-body::after {
-  z-index: 2;
-  background-image: url('/images/paper-ink.jpg');
-  opacity: 0.38;
-  mix-blend-mode: screen;
-}
-
-:root[data-theme='dark'] body::before {
-  mix-blend-mode: screen;
-  opacity: 0.26;
-  filter: invert(1) brightness(1.6);
-}
-
-:root[data-theme='dark'] body::after {
-  mix-blend-mode: multiply;
-  opacity: 0.3;
-  filter: invert(1);
-}
-
 /* Opening fade-in, on every page load.
    Each .reveal element fades in over 1s, 100ms after the previous one
    (order set by style="--i:N"). The top bar stays put. */
@@ -1386,30 +1318,4 @@ hr {
     transition: none !important;
     animation: none !important;
   }
-}
-
-/* ---------- Cursor ----------
-   A small solid arrow everywhere, links included (after shravikaportfolio.vercel.app).
-   Black in light mode, off-white in dark mode. The keyword after each url() is the
-   fallback if the image can't load. */
-:root {
-  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M4 2l14 13-7 .7-3.6 6.1z'/%3E%3C/svg%3E") 4 2;
-}
-
-:root[data-theme='dark'] {
-  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath fill='%23f0eee6' d='M4 2l14 13-7 .7-3.6 6.1z'/%3E%3C/svg%3E") 4 2;
-}
-
-html,
-body {
-  cursor: var(--cursor-arrow), auto;
-}
-
-a,
-button,
-[role='button'],
-summary,
-.theme-toggle,
-.music-sound {
-  cursor: var(--cursor-arrow), pointer;
 }
