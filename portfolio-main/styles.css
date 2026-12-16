@@ -481,16 +481,14 @@ hr {
    readable. */
 .chess-banner {
   position: relative;
-  /* The board (240px) plus room under it for the Book a call / Email
-     buttons, so the name sits at the bottom of the board and the buttons
-     just below it. */
-  min-height: calc(240px + 2.375rem);
+  min-height: 240px;
   /* Pulled up into the space under the site header, so the board extends
      above the photo while the photo and name stay where they were. */
   margin-top: -3.75rem;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
+  padding-bottom: 1.25rem;
   margin-bottom: 2rem;
 }
 
@@ -531,7 +529,7 @@ hr {
    above the board instead. */
 @media (max-width: 560px) {
   .chess-banner {
-    min-height: calc(240px + 1.75rem + 2.375rem);
+    min-height: calc(240px + 1.75rem);
     margin-top: -1.5rem;
   }
 
@@ -1525,11 +1523,6 @@ hr {
     margin-top: 0.35rem;
   }
 
-  .contact-row {
-    grid-template-columns: 1fr;
-    gap: 0.15rem;
-  }
-
   .project-grid {
     grid-template-columns: 1fr;
     gap: 1rem;
@@ -1598,11 +1591,11 @@ hr {
 
 /* ---------------------------------------------------------------
    Homepage on desktop: one screen, no scrolling. The footer sits at the
-   bottom of the window. Shorter laptop windows (730-820px) get tighter
-   spacing so it still fits. Phones, and windows under 730px, scroll as
+   bottom of the window. Shorter laptop windows (700-800px) get tighter
+   spacing so it still fits. Phones, and windows under 700px, scroll as
    normal.
    --------------------------------------------------------------- */
-@media (min-width: 561px) and (min-height: 730px) {
+@media (min-width: 561px) and (min-height: 700px) {
   html:has(body.page-home) {
     overflow: hidden;
   }
@@ -1630,10 +1623,58 @@ hr {
   }
 }
 
-@media (min-width: 561px) and (min-height: 730px) and (max-height: 819px) {
+@media (min-width: 561px) and (min-height: 700px) and (max-height: 799px) {
   .page-home .container { padding-top: 2.25rem; padding-bottom: 1.25rem; }
   .page-home .chess-banner { margin-bottom: 1.25rem; }
   .page-home .intro p + p { margin-top: 0.9rem; }
   .page-home .intro { padding-bottom: 1.5rem; }
   .page-home .intro + .site-footer { padding-top: 1rem; }
+}
+
+/* ---------------------------------------------------------------
+   Portfolio page on desktop: one screen, no scrolling. Less space under
+   the header, the footer at the bottom of the window, and the project grid
+   capped by the window's height (tiles are 3:2) so it always fits. Phones,
+   and windows under 600px tall, scroll as normal.
+   --------------------------------------------------------------- */
+@media (min-width: 561px) and (min-height: 600px) {
+  html:has(body.page-portfolio) {
+    overflow: hidden;
+  }
+
+  .page-portfolio .container {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    padding-bottom: 2rem;
+  }
+
+  .page-portfolio .site-header {
+    margin-bottom: 2.25rem;
+  }
+
+  .page-portfolio .work-section {
+    margin-bottom: 1.75rem;
+  }
+
+  /* Everything on the page except the grid is about --pf-chrome tall; the
+     grid gets the rest of the window, up to its natural height (3:2 tiles at
+     the full page width). On shorter windows the tiles get wider than 3:2
+     and the images crop a little, so the grid always spans the page. */
+  .page-portfolio .project-grid {
+    --pf-chrome: 24.5rem;
+    --pf-width: calc(min(44rem, 100vw) - 2 * var(--gutter));
+    height: min(calc((var(--pf-width) - 1rem) * 2 / 3 + 1rem), calc(100dvh - var(--pf-chrome)));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+
+  .page-portfolio .project-tile {
+    aspect-ratio: auto;
+  }
+
+  .page-portfolio .site-footer {
+    margin-top: auto;
+    padding-top: 1.5rem;
+  }
 }
