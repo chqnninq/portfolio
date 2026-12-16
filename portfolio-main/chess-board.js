@@ -399,6 +399,11 @@
     }
     var title = wrap.querySelector('.chess-title a');
     if (title) boxes.push(title.getBoundingClientRect());
+    var ctas = wrap.querySelector('.intro-ctas');
+    if (ctas) {
+      var c = ctas.getBoundingClientRect(), last = ctas.lastElementChild.getBoundingClientRect();
+      boxes.push({ left: c.left, top: c.top, right: last.right, bottom: c.bottom, width: last.right - c.left });
+    }
     var PAD = 2, SOFT = 5;
     boxes.forEach(function (b) {
       if (!b.width) return;

@@ -29,6 +29,7 @@
   <script src="/cursor-light.js" defer></script>
   <script src="/music.js" defer></script>
   <script src="/chess-board.js" defer></script>
+  <script src="/email-dialog.js" defer></script>
 </head>
 
 <body>
@@ -52,7 +53,6 @@
       <a class="site-name" href="/" aria-current="page"><span class="site-signature" aria-hidden="true"></span><span class="visually-hidden">Channing Chen</span></a>
       <nav class="site-nav">
         <a href="/portfolio.html">Portfolio</a>
-        <a href="/contact.html">Contact</a>
       </nav>
     </header>
 
@@ -62,6 +62,10 @@
         <p class="chess-title reveal" style="--i:0"><a href="https://en.wikipedia.org/wiki/Immortal_Game" target="_blank" rel="noopener noreferrer">The Immortal Game, 1851</a></p>
         <img class="intro-portrait reveal" style="--i:0" src="/public/profile.jpg" alt="Channing Chen" />
         <h1 class="reveal" style="--i:1">Channing Chen</h1>
+        <div class="intro-ctas reveal" style="--i:1">
+          <a class="cta" href="https://cal.com/channing-chen/meet" target="_blank" rel="noopener noreferrer">Book a call</a>
+          <a class="cta cta--secondary" href="mailto:channingc421@gmail.com" data-email-open>Email</a>
+        </div>
       </div>
       <p class="reveal" style="--i:2">
         Hi, I'm Channing. I study Mechanical Engineering at the University of British Columbia in Vancouver as a full-ride Presidential Scholar.
@@ -86,5 +90,24 @@
     </footer>
 
   </div>
+
+  <dialog class="note" aria-label="Send a message">
+    <form class="note-card" method="dialog">
+      <div class="note-head">
+        <span>Send a message</span>
+        <button class="note-to" type="button" data-email-copy title="Copy email">channingc421@gmail.com</button>
+      </div>
+      <div class="note-body">
+        <textarea name="message" rows="6" placeholder="Say hi, or tell me what you're building." aria-label="Message" required></textarea>
+      </div>
+      <div class="note-foot">
+        <span class="note-status" role="status">esc to close</span>
+        <div class="note-actions">
+          <button class="cta cta--secondary" type="button" data-email-cancel>Cancel</button>
+          <button class="cta" type="submit" disabled>Send</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

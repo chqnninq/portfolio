@@ -11,7 +11,6 @@ Site files live in [`portfolio-main/`](portfolio-main/).
 | `index.html` | `/` | Homepage — intro |
 | `portfolio.html` | `/portfolio.html` | **Portfolio** — experience list and project tiles (linked as "Portfolio" in the nav) |
 | `portfolio/*.html` | `/portfolio/<slug>.html` | One page per project, opened from its tile on the Portfolio page |
-| `contact.html` | `/contact.html` | Email and social links |
 | `writings.html` | `/writings.html` | **Writings** — blog index, linked from the footer next to LinkedIn and X |
 | `writings/*.html` | `/writings/<slug>.html` | One page per post. Start from [`templates/writing-post.html`](templates/writing-post.html), then add a line to `writings.html` |
 
@@ -31,6 +30,7 @@ To restore it, move it back into `portfolio-main/` and re-add the `Resume` link 
   - 404 page (`data-chess="swindle"`, the `.chess-board` block): the full board plays Evans v Reshevsky, 1963 (the "Swindle of the Century") from 47...Re2+ into stalemate after 50...Kxg7. The white king pulses, and the game doesn't loop. The board shrinks so the whole page fits in the window without scrolling.
   - Both pause when scrolled out of view and show the final position as a still with reduced motion.
 - `404.html` — GitHub Pages serves it for any missing URL, so it uses absolute paths (`/styles.css`, `/theme.js`, ...).
+- `email-dialog.js` — the homepage's "Book a call" and "Email" buttons sit under the name. "Email" opens a small "Send a message" card. The site has no server, so "Send" (or Enter) opens the visitor's mail app with the message filled in, addressed to channingc421@gmail.com. Clicking the address in the card copies it. Without JavaScript the button is a plain mailto: link. The email address is at the top of the script and in `index.html`.
 - `cursor-light.js` — the cursor light on every page: a faint grid of square dots, like the chessboard's, appears around the mouse pointer (mouse and trackpad only). The look is under "Cursor light" in `styles.css`. New pages need the script tag (copy from any page).
 - Footer — LinkedIn and X are shown as logos (inline SVG in each page's footer), with Writings on the right.
 - `fonts/inter-latin.woff2` — Inter, self-hosted and preloaded on every page so text never draws in a fallback font first.

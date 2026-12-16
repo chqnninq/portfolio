@@ -544,9 +544,172 @@ hr {
 }
 
 .chess-banner .intro-portrait,
-.chess-banner h1 {
+.chess-banner h1,
+.chess-banner .intro-ctas {
   position: relative;
   z-index: 1;
+}
+
+/* ---------- Book a call / Email buttons (under the name) ----------
+   The Email button opens the message card below (email-dialog.js). */
+.intro-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.875rem;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3125rem 0.8125rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--text);
+  color: var(--bg);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(0, 0, 0, 0.18);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.cta:hover {
+  opacity: 0.86;
+}
+
+.cta:active {
+  transform: translateY(1px);
+}
+
+.cta:disabled {
+  opacity: 0.45;
+  cursor: default;
+  transform: none;
+}
+
+.cta--secondary {
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--rule), 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.cta--secondary:hover {
+  opacity: 1;
+  box-shadow: 0 0 0 1px var(--faint), 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+/* The message card */
+.note {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  max-height: none;
+  margin: 0;
+  padding: 1.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.note[open] {
+  display: flex;
+}
+
+.note::backdrop {
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.note-card {
+  width: min(27rem, 100%);
+  display: flex;
+  flex-direction: column;
+  border-radius: 0.875rem;
+  background: color-mix(in srgb, var(--text) 5%, var(--bg));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent), 0 24px 60px -24px rgba(0, 0, 0, 0.35);
+  font-size: 0.8125rem;
+  animation: note-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes note-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+}
+
+.note-head,
+.note-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5625rem 0.875rem;
+  color: var(--muted);
+}
+
+.note-head > span {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.note-to {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--muted);
+  cursor: copy;
+}
+
+.note-to:hover {
+  color: var(--text);
+}
+
+.note-body {
+  display: flex;
+  border-radius: 0.75rem;
+  background: var(--bg);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent);
+  overflow: hidden;
+}
+
+.note-body textarea {
+  width: 100%;
+  padding: 0.875rem 1rem;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.note-body textarea::placeholder {
+  color: var(--faint);
+}
+
+.note-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.note-actions .cta {
+  font-size: 0.8125rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-card { animation: none; }
 }
 
 .chess-banner h1 {
@@ -1067,45 +1230,6 @@ hr {
   font-size: 0.875rem;
   color: var(--faint);
   margin-top: 2rem;
-}
-
-/* ---------------------------------------------------------------
-   Contact
-   --------------------------------------------------------------- */
-
-.contact-list {
-  max-width: var(--measure);
-}
-
-.contact-row {
-  display: grid;
-  grid-template-columns: 7rem 1fr;
-  gap: 0.5rem 1.5rem;
-  padding: 1rem 0;
-  border-top: 1px solid var(--rule-soft);
-  align-items: baseline;
-}
-
-.contact-row:last-child {
-  border-bottom: 1px solid var(--rule-soft);
-}
-
-.contact-key {
-  font-size: 0.8125rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--faint);
-}
-
-/* Standalone "Book a call" link, set apart below the contact list */
-.contact-call {
-  margin-top: 2rem;
-  font-size: 1rem;
-}
-
-.contact-value {
-  font-size: 1rem;
-  overflow-wrap: anywhere;
 }
 
 /* ---------------------------------------------------------------
