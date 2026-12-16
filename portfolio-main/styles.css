@@ -1478,6 +1478,15 @@ hr {
   color: var(--muted);
 }
 
-.notfound-home {
-  margin-top: 2.5rem;
+/* 404: tighter spacing so the page fits in one screen (the board shrinks to fit too). */
+.container--notfound {
+  padding-bottom: 2rem;
+}
+
+.container--notfound .page-heading {
+  margin-bottom: 2rem;
+}
+
+.container--notfound .site-footer {
+  margin-top: 2rem;
 }

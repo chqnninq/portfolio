@@ -415,12 +415,23 @@
     });
   }
 
+  // Full board (404): the largest square size that keeps the whole page,
+  // from the header down to the footer, inside the window.
+  function heightLimit() {
+    var page = wrap.closest('.container') || document.body;
+    var c = canvas.getBoundingClientRect();
+    var above = c.top + window.scrollY;
+    var below = page.getBoundingClientRect().bottom - c.bottom;
+    var room = window.innerHeight - above - below;
+    return Math.floor(room / PITCH / game.view);
+  }
+
   function resize() {
     if (game.fit) canvas.style.width = '';
     var width = canvas.getBoundingClientRect().width;
     if (!width) return;
     cols = Math.floor(width / PITCH);
-    SQ = game.fit ? Math.max(4, Math.min(MAX_SQ, Math.floor(cols / 8))) : MAX_SQ;
+    SQ = game.fit ? Math.max(4, Math.min(MAX_SQ, Math.floor(cols / 8), heightLimit())) : MAX_SQ;
     rows = game.view * SQ;
     canvas.style.height = rows * PITCH + 'px';
     // Full board (404): the canvas is exactly the board, left-aligned with the text.
@@ -489,6 +500,8 @@
 
   if (window.ResizeObserver) new ResizeObserver(resize).observe(wrap);
   else window.addEventListener('resize', resize);
+  // The full board also depends on the window's height.
+  if (game.fit && window.ResizeObserver) window.addEventListener('resize', resize);
 
   if (window.IntersectionObserver) {
     new IntersectionObserver(function (entries) {
