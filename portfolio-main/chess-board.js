@@ -401,7 +401,7 @@
     if (title) boxes.push(title.getBoundingClientRect());
     var ctas = wrap.querySelector('.intro-ctas');
     if (ctas) {
-      var c = ctas.getBoundingClientRect(), last = ctas.lastElementChild.getBoundingClientRect();
+      var c = ctas.getBoundingClientRect(), btns = ctas.querySelectorAll('.cta'), last = btns[btns.length - 1].getBoundingClientRect();
       boxes.push({ left: c.left, top: c.top, right: last.right, bottom: c.bottom, width: last.right - c.left });
     }
     var PAD = 2, SOFT = 5;

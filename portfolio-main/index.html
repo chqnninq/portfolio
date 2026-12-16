@@ -29,7 +29,7 @@
   <script src="/cursor-light.js" defer></script>
   <script src="/music.js" defer></script>
   <script src="/chess-board.js" defer></script>
-  <script src="/email-dialog.js" defer></script>
+  <script src="/email-copy.js" defer></script>
 </head>
 
 <body>
@@ -63,8 +63,20 @@
         <img class="intro-portrait reveal" style="--i:0" src="/public/profile.jpg" alt="Channing Chen" />
         <h1 class="reveal" style="--i:1">Channing Chen</h1>
         <div class="intro-ctas reveal" style="--i:1">
-          <a class="cta" href="https://cal.com/channing-chen/meet" target="_blank" rel="noopener noreferrer">Book a call</a>
-          <a class="cta cta--secondary" href="mailto:channingc421@gmail.com" data-email-open>Email</a>
+          <a class="cta" href="https://cal.com/channing-chen/meet" target="_blank" rel="noopener noreferrer">
+            <svg class="cta-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>
+            <span>Book a call</span>
+            <svg class="cta-arrow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+          </a>
+          <a class="cta cta--email" href="mailto:channingc421@gmail.com" data-email="channingc421@gmail.com" aria-label="Email: copy channingc421@gmail.com">
+            <span class="cta-icon-swap" aria-hidden="true">
+              <svg class="cta-icon cta-icon--mail" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>
+              <svg class="cta-icon cta-icon--check" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+            </span>
+            <span class="cta-slot cta-slot--label"><span>Email</span></span>
+            <span class="cta-slot cta-slot--addr"><span class="cta-addr">channingc421@gmail.com</span></span>
+          </a>
+          <span class="visually-hidden" role="status" data-email-status></span>
         </div>
       </div>
       <p class="reveal" style="--i:2">
@@ -91,23 +103,5 @@
 
   </div>
 
-  <dialog class="note" aria-label="Send a message">
-    <form class="note-card" method="dialog">
-      <div class="note-head">
-        <span>Send a message</span>
-        <button class="note-to" type="button" data-email-copy title="Copy email">channingc421@gmail.com</button>
-      </div>
-      <div class="note-body">
-        <textarea name="message" rows="6" placeholder="Say hi, or tell me what you're building." aria-label="Message" required></textarea>
-      </div>
-      <div class="note-foot">
-        <span class="note-status" role="status">esc to close</span>
-        <div class="note-actions">
-          <button class="cta cta--secondary" type="button" data-email-cancel>Cancel</button>
-          <button class="cta" type="submit" disabled>Send</button>
-        </div>
-      </div>
-    </form>
-  </dialog>
 </body>
 </html>
