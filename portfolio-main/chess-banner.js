@@ -2,7 +2,7 @@
 // dot-matrix chessboard in the homepage header, behind the profile photo and
 // name (the .chess-banner block).
 //
-// The banner shows the top three ranks (8, 7 and 6) of the board, at the right
+// The banner shows the top four ranks (8 to 5) of the board, at the right
 // end, where the mate happens; the squares carry on, fainter, across the rest
 // of the banner, and on narrow screens the board is cropped from the left. It
 // starts from the real position after 20. Ke2 and plays the last six moves,
@@ -27,7 +27,7 @@
 
   var PITCH = 5;          // CSS px from one dot to the next
   var SQ = 12;            // dots per board square
-  var VIEW = 3;           // ranks shown, from the top (3 x 12 x 5 = 180px tall)
+  var VIEW = 4;           // ranks shown, from the top (4 x 12 x 5 = 240px tall)
   var PLY_TIME = 2800;    // ms between moves
   var MOVE_TIME = 1000;   // ms a move takes to slide
   var FADE_TIME = 700;    // ms for a captured piece to disappear
