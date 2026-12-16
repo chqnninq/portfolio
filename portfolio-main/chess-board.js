@@ -81,7 +81,7 @@
   var fctx = field.getContext('2d', { willReadFrequently: true });
 
   var cssW = 0, cssH = 0, dpr = 1, gx = 0;
-  var SQ = MAX_SQ, cols = 0, rows = game.view * SQ, bx = 0, edge = [], mask = null;
+  var SQ = MAX_SQ, cols = 0, rows = game.view * SQ, bx = 0, edge = [], fade = [], mask = null;
   var color = '#000';
   var pieces = [], ply = 0, lastMove = null, check = null;
   var nextAt = 0, endAt = 0, fadeIn = -1e9, fadeOut = 0;
@@ -370,7 +370,7 @@
     for (var y = 0; y < rows; y++) {
       for (var x = 0; x < cols; x++) {
         var i = y * cols + x;
-        var v = (d[i * 4] / 255) * edge[x] * mask[i] * intensity;
+        var v = (d[i * 4] / 255) * edge[x] * fade[y] * mask[i] * intensity;
         if (v < 0.02) continue;
         var s = Math.max(0.5, PITCH * 0.86 * Math.pow(v, 0.7));
         ctx.globalAlpha = 0.22 + 0.78 * v;
@@ -460,6 +460,13 @@
     field.width = cols;
     field.height = rows;
     // Homepage: the faint squares left of the board fade out towards the left edge.
+    // Homepage: the board is cut off after four ranks, so the dots fade out
+    // over the bottom rank instead of stopping at a hard edge.
+    fade = [];
+    var F = game.view < 8 ? SQ : 0;
+    for (var y = 0; y < rows; y++) {
+      fade.push(F && y >= rows - F ? smooth((rows - y - 0.5) / F) : 1);
+    }
     edge = [];
     for (var x = 0; x < cols; x++) {
       edge.push(game.align === 'right' && x < bx ? 0.15 + 0.85 * smooth(x / bx) : 1);
