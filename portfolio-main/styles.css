@@ -1450,3 +1450,34 @@ hr {
     animation: none !important;
   }
 }
+
+/* 404 stalemate board (drawn by chess-board.js) */
+.chess-board {
+  margin: 0 0 1rem;
+  max-width: var(--measure);
+}
+
+.chess-board canvas {
+  display: block;
+  width: 100%;
+  color: var(--text);
+  background: var(--bg);
+}
+
+.chess-board-caption {
+  margin-top: 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--faint);
+}
+
+.chess-board-caption a {
+  text-decoration: none;
+}
+
+.chess-board-caption a:hover {
+  color: var(--muted);
+}
+
+.notfound-home {
+  margin-top: 2.5rem;
+}

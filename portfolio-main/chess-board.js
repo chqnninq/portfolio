@@ -1,50 +1,79 @@
-// The Immortal Game (Anderssen v Kieseritzky, London 1851), drawn as a
-// dot-matrix chessboard in the homepage header, behind the profile photo and
-// name (the .chess-banner block).
+// Dot-matrix chessboards that replay the finish of a famous game. Each board
+// is an element with data-chess="<game>" holding a <canvas>; the game's
+// settings are in GAMES below.
 //
-// The banner shows the top four ranks (8 to 5) of the board, at the right
-// end, where the mate happens; the squares carry on, fainter, across the rest
-// of the banner, and on narrow screens the board is cropped from the left. It
-// starts from the real position after 20. Ke2 and plays the last six moves,
-// 20...Na6 through 23. Be7#. The knight and queen slide in from below the view.
-// It holds the mate, then fades and starts over.
+// - Homepage (data-chess="immortal"): the Immortal Game, Anderssen v
+//   Kieseritzky, London 1851. Shows the top four ranks at the right end of the
+//   banner, behind the profile photo and name, with fainter squares carrying on
+//   to the left (cropped from the left on narrow screens). From the real
+//   position after 20. Ke2 it plays 20...Na6 to 23. Be7#, holds the mate, then
+//   fades and starts over.
+// - 404 page (data-chess="swindle"): Evans v Reshevsky, US Championship
+//   1963-64, the "Swindle of the Century". The full board, centred. From the
+//   real position after 47. h4 it plays 47...Re2+ 48. Kh1 Qxg3?? 49. Qg8+!
+//   Kxg8 50. Rxg7+!, then 50...Kxg7, the stalemate that made the players agree
+//   a draw, and holds it.
 //
-// How it's drawn: each frame, the scene is painted into a tiny offscreen canvas
-// at one pixel per dot (squares, last-move highlight, check glow, piece
-// silhouettes, a slow light sweep and a glow under the pointer). That image is
-// read back and redrawn as square dots in the page's text colour, each sized by
-// its brightness. White's pieces are bright, Black's are dimmer. Dots under the
-// photo and name are dimmed so the text stays readable.
+// How it's drawn: each frame, the board is painted into a tiny offscreen
+// canvas at one pixel per dot (squares, last-move highlight, check glow,
+// shaded piece silhouettes, a slow light sweep and a glow under the pointer).
+// That image is read back and redrawn as square dots in the page's text
+// colour, each sized by its brightness. White's pieces are bright, Black's are
+// dimmer. Dots under the photo, name and title are dimmed so text stays
+// readable.
 //
 // It pauses while scrolled out of view. With reduced motion turned on, it shows
-// the final mating position as a still.
+// the final position as a still.
 (function () {
-  var wrap = document.querySelector('.chess-banner');
+  var wrap = document.querySelector('[data-chess]');
   if (!wrap) return;
   var canvas = wrap.querySelector('canvas');
   var ctx = canvas && canvas.getContext && canvas.getContext('2d');
   if (!ctx) return;
 
+  // ---- The games ----
+  // Moves are from-square + to-square. A mark of '+' is check, '#' is mate and
+  // '=' is stalemate; the king of the side to move then lights up (and pulses
+  // at mate or stalemate).
+  var IMMORTAL = ('e2e4 e7e5 f2f4 e5f4 f1c4 d8h4 e1f1 b7b5 c4b5 g8f6 g1f3 h4h6 d2d3 f6h5 ' +
+                  'f3h4 h6g5 h4f5 c7c6 g2g4 h5f6 h1g1 c6b5 h2h4 g5g6 h4h5 g6g5 d1f3 f6g8 ' +
+                  'c1f4 g5f6 b1c3 f8c5 c3d5 f6b2 f4d6 c5g1 e4e5 b2a1 f1e2 b8a6 f5g7 e8d8 ' +
+                  'f3f6 g8f6 d6e7').split(' ');
+  var GAMES = {
+    immortal: {
+      opening: IMMORTAL.slice(0, 39),  // replayed instantly: up to 20. Ke2
+      moves: IMMORTAL.slice(39),       // 20...Na6 21. Nxg7+ Kd8 22. Qf6+ Nxf6 23. Be7#
+      marks: ['', '+', '', '+', '', '#'],
+      view: 4,             // ranks shown, from the top (4 x 12 x 5 = 240px tall)
+      align: 'right',      // board at the right end, fainter squares to the left
+      fit: false,          // keep full-size squares; crop on narrow screens
+      loop: true,
+      plyTime: 2800,       // ms between moves
+      firstDelay: 2800     // ms before the first move
+    },
+    swindle: {
+      // Position after 47. h4 (Black to move), as FEN ranks 8 to 1.
+      fen: '2Q5/5Rpk/8/1p2p1qp/1P2Pn1P/4rPP1/7K/8',
+      moves: ['e3e2', 'h2h1', 'g5g3', 'c8g8', 'h7g8', 'f7g7', 'g8g7'],
+      marks: ['+', '', '', '+', '', '+', '='],
+      view: 8,
+      align: 'center',
+      fit: true,           // shrink the squares to fit narrow screens
+      loop: false,
+      plyTime: 2000,
+      firstDelay: 1600
+    }
+  };
+  var game = GAMES[wrap.getAttribute('data-chess')];
+  if (!game) return;
+
   var PITCH = 5;          // CSS px from one dot to the next
-  var SQ = 12;            // dots per board square
-  var VIEW = 4;           // ranks shown, from the top (4 x 12 x 5 = 240px tall)
-  var PLY_TIME = 2800;    // ms between moves
+  var MAX_SQ = 12;        // dots per board square
   var MOVE_TIME = 1000;   // ms a move takes to slide
   var FADE_TIME = 700;    // ms for a captured piece to disappear
-  var END_HOLD = 6000;    // ms to hold the final position
+  var END_HOLD = 6000;    // ms to hold the final position before looping
   var RESET_FADE = 1200;  // ms to fade the pieces out and back in between loops
   var SWEEP_TIME = 12000; // ms for the light sweep to cross
-
-  // ---- The game ----
-  var UCI = ('e2e4 e7e5 f2f4 e5f4 f1c4 d8h4 e1f1 b7b5 c4b5 g8f6 g1f3 h4h6 d2d3 f6h5 ' +
-             'f3h4 h6g5 h4f5 c7c6 g2g4 h5f6 h1g1 c6b5 h2h4 g5g6 h4h5 g6g5 d1f3 f6g8 ' +
-             'c1f4 g5f6 b1c3 f8c5 c3d5 f6b2 f4d6 c5g1 e4e5 b2a1 f1e2 b8a6 f5g7 e8d8 ' +
-             'f3f6 g8f6 d6e7').split(' ');
-  var SAN = ['e4', 'e5', 'f4', 'exf4', 'Bc4', 'Qh4+', 'Kf1', 'b5', 'Bxb5', 'Nf6', 'Nf3', 'Qh6',
-             'd3', 'Nh5', 'Nh4', 'Qg5', 'Nf5', 'c6', 'g4', 'Nf6', 'Rg1', 'cxb5', 'h4', 'Qg6',
-             'h5', 'Qg5', 'Qf3', 'Ng8', 'Bxf4', 'Qf6', 'Nc3', 'Bc5', 'Nd5', 'Qxb2', 'Bd6!!',
-             'Bxg1', 'e5', 'Qxa1+', 'Ke2', 'Na6', 'Nxg7+', 'Kd8', 'Qf6+!!', 'Nxf6', 'Be7#'];
-  var START_PLY = 39;     // the animation starts after 20. Ke2
 
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -52,9 +81,9 @@
   var fctx = field.getContext('2d', { willReadFrequently: true });
 
   var cssW = 0, cssH = 0, dpr = 1, gx = 0;
-  var cols = 0, rows = VIEW * SQ, bx = 0, edge = [], mask = null;
+  var SQ = MAX_SQ, cols = 0, rows = game.view * SQ, bx = 0, edge = [], mask = null;
   var color = '#000';
-  var pieces = [], ply = START_PLY, lastMove = null, check = null;
+  var pieces = [], ply = 0, lastMove = null, check = null;
   var nextAt = 0, endAt = 0, fadeIn = -1e9, fadeOut = 0;
   var pointer = null;
   var running = false, raf = 0, lastFrame = 0;
@@ -101,6 +130,7 @@
     rim(-RIM, -RIM, '#000', 0.3);  // bottom-right edges fall into shadow
     g.globalCompositeOperation = 'source-over';
   }
+
   function sprite(type) {
     if (sprites[type]) return sprites[type];
     var S = 96;
@@ -150,8 +180,31 @@
     return { type: type, side: side, f: f, r: r, pf: f, pr: r, t0: -1e9 };
   }
 
-  function play(i, now, animate) {
-    var a = square(UCI[i].slice(0, 2)), b = square(UCI[i].slice(2, 4));
+  function setUp() {
+    pieces = [];
+    if (game.fen) {
+      game.fen.split('/').forEach(function (row, i) {
+        var f = 0, r = 7 - i;
+        for (var k = 0; k < row.length; k++) {
+          var ch = row.charAt(k);
+          if (/\d/.test(ch)) { f += +ch; continue; }
+          var up = ch.toUpperCase();
+          pieces.push(piece(up, ch === up ? 0 : 1, f, r));
+          f++;
+        }
+      });
+    } else {
+      var back = 'RNBQKBNR';
+      for (var f = 0; f < 8; f++) {
+        pieces.push(piece(back.charAt(f), 0, f, 0), piece('P', 0, f, 1),
+                    piece('P', 1, f, 6), piece(back.charAt(f), 1, f, 7));
+      }
+    }
+    (game.opening || []).forEach(function (m) { move(m, '', 0, false); });
+  }
+
+  function move(uci, mark, now, animate) {
+    var a = square(uci.slice(0, 2)), b = square(uci.slice(2, 4));
     var mover = at(a[0], a[1]), victim = at(b[0], b[1]);
     if (!mover) return;
     if (victim) {
@@ -162,14 +215,13 @@
     mover.f = b[0]; mover.r = b[1];
     mover.t0 = animate ? now : -1e9;
     lastMove = { from: a, to: b, t: animate ? now : -1e9 };
-    // Check or mate: a glow under the king of the side now to move.
+    // Check, mate or stalemate: light up the king of the side now to move.
     check = null;
-    var kind = SAN[i].indexOf('#') >= 0 ? 'mate' : SAN[i].indexOf('+') >= 0 ? 'check' : null;
+    var kind = { '+': 'check', '#': 'mate', '=': 'stalemate' }[mark];
     if (kind) {
-      var side = i % 2 === 0 ? 1 : 0;
       for (var k = 0; k < pieces.length; k++) {
         var p = pieces[k];
-        if (p.type === 'K' && p.side === side && !p.dying) {
+        if (p.type === 'K' && p.side !== mover.side && !p.dying) {
           check = { piece: p, kind: kind, t: animate ? now + MOVE_TIME : -1e9 };
         }
       }
@@ -177,20 +229,17 @@
   }
 
   function reset(now, toEnd) {
-    pieces = [];
-    var back = 'RNBQKBNR';
-    for (var f = 0; f < 8; f++) {
-      pieces.push(piece(back.charAt(f), 0, f, 0), piece('P', 0, f, 1),
-                  piece('P', 1, f, 6), piece(back.charAt(f), 1, f, 7));
+    setUp();
+    lastMove = null;
+    check = null;
+    ply = 0;
+    if (toEnd) {
+      for (; ply < game.moves.length; ply++) move(game.moves[ply], game.marks[ply], now, false);
     }
-    var upto = toEnd ? UCI.length : START_PLY;
-    for (var i = 0; i < upto; i++) play(i, now, false);
-    ply = upto;
-    if (!toEnd) { lastMove = null; check = null; }
     fadeIn = now;
     fadeOut = 0;
     endAt = 0;
-    nextAt = now + PLY_TIME;
+    nextAt = now + game.firstDelay;
   }
 
   function step(now) {
@@ -198,15 +247,15 @@
       if (now - fadeOut > RESET_FADE) reset(now, false);
       return;
     }
-    if (endAt) {
-      if (now > endAt) fadeOut = now;
+    if (ply >= game.moves.length) {
+      if (game.loop && now > endAt) fadeOut = now;
       return;
     }
     if (now < nextAt) return;
-    play(ply, now, true);
+    move(game.moves[ply], game.marks[ply], now, true);
     ply++;
-    if (ply >= UCI.length) endAt = now + MOVE_TIME + END_HOLD;
-    nextAt = now + PLY_TIME;
+    if (ply >= game.moves.length) endAt = now + MOVE_TIME + END_HOLD;
+    nextAt = now + game.plyTime;
   }
 
   function cleanUp(now) {
@@ -231,10 +280,12 @@
     fctx.fillStyle = '#000';
     fctx.fillRect(0, 0, cols, rows);
 
-    // Squares: the board itself, then fainter ones carrying on to the left.
-    for (f = Math.min(0, -Math.ceil(bx / SQ)); f < 8; f++) {
+    // Squares: the board itself, then (on the homepage) fainter ones carrying
+    // on to the left.
+    var firstFile = game.align === 'right' ? Math.min(0, -Math.ceil(bx / SQ)) : 0;
+    for (f = firstFile; f < 8; f++) {
       var onBoard = f >= 0;
-      for (r = 8 - VIEW; r < 8; r++) {
+      for (r = 8 - game.view; r < 8; r++) {
         var light = (((f + r) % 2) + 2) % 2 === 1;
         fctx.fillStyle = onBoard ? (light ? '#2b2b2b' : '#111') : (light ? '#1e1e1e' : '#0b0b0b');
         fctx.fillRect(sx(f), sy(r), SQ, SQ);
@@ -251,14 +302,14 @@
       fctx.fillRect(sx(lastMove.to[0]), sy(lastMove.to[1]), SQ, SQ);
     }
 
-    // Check: the king's square lights up (the king itself pulses at mate; see
-    // the pieces below).
+    // Check: the king's square lights up (the king itself pulses at mate or
+    // stalemate; see the pieces below).
     if (check && now >= check.t) {
       fctx.fillStyle = 'rgba(255,255,255,0.12)';
       fctx.fillRect(sx(check.piece.f), sy(check.piece.r), SQ, SQ);
     }
 
-    // Slow diagonal light sweep across the whole banner.
+    // Slow diagonal light sweep.
     var ph = reduce ? 0.62 : (now % SWEEP_TIME) / SWEEP_TIME;
     var cx = -0.3 * cols + ph * 1.6 * cols, cy = rows / 2;
     var dx = 1, dy = 0.55, len = Math.sqrt(dx * dx + dy * dy), W = 30;
@@ -293,8 +344,8 @@
       if (p.dying) a *= 1 - clamp01((now - p.dying) / FADE_TIME);
       a = Math.min(1, a + 0.2 * lift * (a > 0 ? 1 : 0));
       if (check && p === check.piece && now >= check.t) {
-        // In check: brighter. Mated: pulses between dim and bright.
-        a = check.kind === 'mate' ? 0.6 + 0.4 * Math.sin((now - check.t) / 220 - Math.PI / 2) : 0.75;
+        // In check: brighter. Mated or stalemated: pulses between dim and bright.
+        a = check.kind === 'check' ? 0.75 : 0.6 + 0.4 * Math.sin((now - check.t) / 220 - Math.PI / 2);
       }
       a *= group;
       if (a <= 0) continue;
@@ -333,7 +384,7 @@
   function smooth(t) { t = clamp01(t); return t * t * (3 - 2 * t); }
 
   // Dim the dots under the profile photo, the name and the game title (with a
-  // soft edge), so the text on top of the banner stays readable.
+  // soft edge), so text on top of the board stays readable.
   function buildMask(rect) {
     mask = new Float32Array(cols * rows);
     mask.fill(1);
@@ -365,21 +416,38 @@
   }
 
   function resize() {
+    if (game.fit) canvas.style.width = '';
+    var width = canvas.getBoundingClientRect().width;
+    if (!width) return;
+    cols = Math.floor(width / PITCH);
+    SQ = game.fit ? Math.max(4, Math.min(MAX_SQ, Math.floor(cols / 8))) : MAX_SQ;
+    rows = game.view * SQ;
+    canvas.style.height = rows * PITCH + 'px';
+    // Full board (404): the canvas is exactly the board, left-aligned with the text.
+    if (game.fit) {
+      cols = 8 * SQ;
+      canvas.style.width = cols * PITCH + 'px';
+    }
     var rect = canvas.getBoundingClientRect();
     cssW = rect.width;
     cssH = rect.height;
-    if (!cssW || !cssH) return;
     dpr = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
-    cols = Math.floor(cssW / PITCH);
-    gx = cssW - cols * PITCH;      // grid flush with the right edge
-    bx = cols - 8 * SQ;            // the board at the right end (cropped on the left if too narrow)
+    if (game.align === 'right') {
+      gx = cssW - cols * PITCH;    // grid flush with the right edge
+      bx = cols - 8 * SQ;          // board at the right end (cropped on the left if too narrow)
+    } else {
+      gx = (cssW - cols * PITCH) / 2;
+      bx = Math.floor((cols - 8 * SQ) / 2);
+    }
     field.width = cols;
     field.height = rows;
-    // The faint squares left of the board fade out towards the left edge.
+    // Homepage: the faint squares left of the board fade out towards the left edge.
     edge = [];
-    for (var x = 0; x < cols; x++) edge.push(x >= bx ? 1 : 0.15 + 0.85 * smooth(x / bx));
+    for (var x = 0; x < cols; x++) {
+      edge.push(game.align === 'right' && x < bx ? 0.15 + 0.85 * smooth(x / bx) : 1);
+    }
     buildMask(rect);
     draw(performance.now());
   }
@@ -436,6 +504,6 @@
   });
   wrap.addEventListener('pointerleave', function () { pointer = null; });
 
-  // The name's width changes once the web font loads; re-measure then.
+  // Text widths change once the web font loads; re-measure then.
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
 })();
