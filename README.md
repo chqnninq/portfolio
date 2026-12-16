@@ -27,6 +27,8 @@ To restore it, move it back into `portfolio-main/` and re-add the `Resume` link 
 - Fade-in — on every page load, elements with class `reveal` and `style="--i:N"` fade in one after another (100 ms apart); the top bar stays put. Give new pages' content blocks the same class and numbering.
 - `music.js` + the `.music` block at the top of each page — the song player in the top left. It links to the track on Spotify and plays Spotify's 30-second preview (`data-preview`). To change the song, edit the link, title, artist and `data-preview` URL in each page.
 - `chess-banner.js` + the `.chess-banner` block on the homepage — the dot-matrix chessboard behind the profile photo and name. It replays the finish of the Immortal Game (Anderssen v Kieseritzky, 1851) showing the top three ranks of the board, from 20…Na6 to 23. Be7#, then loops. The game's name, in the board's bottom-right corner (above the board on phones), links to its Wikipedia page. Timings are the constants at the top of the file. It pauses when scrolled out of view and shows the final position as a still with reduced motion.
+- `cursor-light.js` — the cursor light on every page: a faint grid of square dots, like the chessboard's, appears around the mouse pointer (mouse and trackpad only). The look is under "Cursor light" in `styles.css`. New pages need the script tag (copy from any page).
+- Footer — LinkedIn and X are shown as logos (inline SVG in each page's footer), with Writings on the right.
 - `fonts/inter-latin.woff2` — Inter, self-hosted and preloaded on every page so text never draws in a fallback font first.
 - `public/profile.jpg`, `favicon.png` — portrait and favicon.
 - `CNAME` — custom domain (`channingchen.me`).

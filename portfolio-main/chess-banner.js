@@ -62,6 +62,45 @@
   // ---- Piece silhouettes, rendered once from the Unicode chess glyphs ----
   var GLYPH = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' };
   var sprites = {};
+
+  // Shade a white silhouette so it reads as a lit, rounded piece: a gradient
+  // from bright at the top left to darker at the bottom right, a bright rim on
+  // the lit edges and a dark rim on the shadow side. The dots then pick up the
+  // shading as smaller, fainter dots.
+  var LIGHT = '#ffffff', SHADOW = '#9a9a9a', RIM = 7;
+  function shade(c, g, S) {
+    var silhouette = document.createElement('canvas');
+    silhouette.width = silhouette.height = S;
+    silhouette.getContext('2d').drawImage(c, 0, 0);
+
+    g.globalCompositeOperation = 'source-in';
+    var grad = g.createLinearGradient(S * 0.25, S * 0.1, S * 0.75, S * 0.95);
+    grad.addColorStop(0, LIGHT);
+    grad.addColorStop(1, SHADOW);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, S, S);
+
+    // The silhouette minus itself shifted by (dx, dy) leaves the edge facing
+    // away from the shift; paint that edge in the given colour.
+    function rim(dx, dy, colour, alpha) {
+      var t = document.createElement('canvas');
+      t.width = t.height = S;
+      var tg = t.getContext('2d');
+      tg.drawImage(silhouette, 0, 0);
+      tg.globalCompositeOperation = 'destination-out';
+      tg.drawImage(silhouette, dx, dy);
+      tg.globalCompositeOperation = 'source-in';
+      tg.fillStyle = colour;
+      tg.fillRect(0, 0, S, S);
+      g.globalCompositeOperation = 'source-atop';
+      g.globalAlpha = alpha;
+      g.drawImage(t, 0, 0);
+      g.globalAlpha = 1;
+    }
+    rim(RIM, RIM, '#fff', 0.9);    // top-left edges catch the light
+    rim(-RIM, -RIM, '#000', 0.3);  // bottom-right edges fall into shadow
+    g.globalCompositeOperation = 'source-over';
+  }
   function sprite(type) {
     if (sprites[type]) return sprites[type];
     var S = 96;
@@ -80,6 +119,7 @@
     g.globalCompositeOperation = 'source-in';
     g.fillStyle = '#fff';
     g.fillRect(0, 0, S, S);
+    shade(c, g, S);
     // Crop to the glyph's bounds.
     var d = g.getImageData(0, 0, S, S).data, x0 = S, y0 = S, x1 = -1, y1 = -1;
     for (var y = 0; y < S; y++) {
@@ -249,7 +289,7 @@
       var t = clamp01((now - p.t0) / MOVE_TIME), e = ease(t);
       var pf = p.pf + (p.f - p.pf) * e, pr = p.pr + (p.r - p.pr) * e;
       var lift = Math.sin(Math.PI * t);
-      var a = p.side === 0 ? 1 : 0.45;
+      var a = p.side === 0 ? 1 : 0.5;
       if (p.dying) a *= 1 - clamp01((now - p.dying) / FADE_TIME);
       a = Math.min(1, a + 0.2 * lift * (a > 0 ? 1 : 0));
       if (check && p === check.piece && now >= check.t) {
