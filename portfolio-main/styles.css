@@ -936,9 +936,6 @@ hr {
   left: 1rem;
   right: 5.5rem;
   font-weight: 500;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.18em;
 }
 
 .project-tile-year {
