@@ -601,6 +601,9 @@ hr {
   .chess-banner {
     min-height: calc(240px + 1.75rem);
     margin-top: -1.5rem;
+    /* Text starts just under the board's faded bottom edge (desktop leaves
+       more room for it). */
+    margin-bottom: 0.5rem;
   }
 
   .chess-banner canvas {

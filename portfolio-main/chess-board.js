@@ -365,8 +365,6 @@
 
   function draw(now) {
     if (!cols) return;
-    // Keep the rows on the window's 5px grid too, wherever the page is scrolled.
-    if (game.align === 'right') gy = mod(-canvas.getBoundingClientRect().top, PITCH);
     cleanUp(now);
     paintField(now);
     var d = fctx.getImageData(0, 0, cols, rows).data;
@@ -464,6 +462,10 @@
       // The dots sit on the same 5px grid as the page's background dots and
       // the cursor light (both fixed to the window), so they line up exactly.
       gx = mod(-rect.left, PITCH);
+      // Rows: set once from the page layout, not on every scroll (moving the
+      // dots while scrolling made the board jitter on phones). On desktop the
+      // homepage doesn't scroll, so it stays lined up.
+      gy = mod(-(rect.top + window.scrollY), PITCH);
       cols = Math.floor((cssW - gx) / PITCH);
       var wrapRight = wrap.getBoundingClientRect().right;
       bx = Math.round((wrapRight - rect.left - gx) / PITCH) - 8 * SQ; // (cropped on the left if the window is too narrow)
@@ -534,13 +536,6 @@
 
   if (window.ResizeObserver) new ResizeObserver(resize).observe(wrap);
   else window.addEventListener('resize', resize);
-  // Homepage: redraw on scroll when the animation is idle, so the dots stay on
-  // the window's grid (while it runs, every frame does this anyway).
-  if (game.align === 'right') {
-    window.addEventListener('scroll', function () {
-      if (!raf && cols) draw(performance.now());
-    }, { passive: true });
-  }
   // The full board also depends on the window's height.
   if (game.fit && window.ResizeObserver) window.addEventListener('resize', resize);
 
