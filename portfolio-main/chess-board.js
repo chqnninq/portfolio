@@ -81,7 +81,7 @@
   var field = document.createElement('canvas');
   var fctx = field.getContext('2d', { willReadFrequently: true });
 
-  var cssW = 0, cssH = 0, dpr = 1, gx = 0;
+  var cssW = 0, cssH = 0, dpr = 1, gx = 0, gy = 0;
   var SQ = MAX_SQ, cols = 0, rows = game.view * SQ + (game.tail || 0), bx = 0, edge = [], fade = [], mask = null;
   var color = '#000';
   var pieces = [], ply = 0, lastMove = null, check = null;
@@ -282,10 +282,11 @@
     fctx.fillRect(0, 0, cols, rows);
 
     // Squares: the board itself, then (on the homepage) fainter ones carrying
-    // on to the left.
+    // on to both edges of the window.
     var firstFile = game.align === 'right' ? Math.min(0, -Math.ceil(bx / SQ)) : 0;
-    for (f = firstFile; f < 8; f++) {
-      var onBoard = f >= 0;
+    var lastFile = game.align === 'right' ? 8 + Math.max(0, Math.ceil((cols - bx - 8 * SQ) / SQ)) : 8;
+    for (f = firstFile; f < lastFile; f++) {
+      var onBoard = f >= 0 && f < 8;
       for (r = 8 - game.view - (game.tail ? 1 : 0); r < 8; r++) {
         var light = (((f + r) % 2) + 2) % 2 === 1;
         fctx.fillStyle = onBoard ? (light ? '#2b2b2b' : '#111') : (light ? '#1e1e1e' : '#0b0b0b');
@@ -360,8 +361,12 @@
     fctx.globalAlpha = 1;
   }
 
+  function mod(a, n) { return ((a % n) + n) % n; }
+
   function draw(now) {
     if (!cols) return;
+    // Keep the rows on the window's 5px grid too, wherever the page is scrolled.
+    if (game.align === 'right') gy = mod(-canvas.getBoundingClientRect().top, PITCH);
     cleanUp(now);
     paintField(now);
     var d = fctx.getImageData(0, 0, cols, rows).data;
@@ -375,7 +380,7 @@
         if (v < 0.02) continue;
         var s = Math.max(0.5, PITCH * 0.86 * Math.pow(v, 0.7));
         ctx.globalAlpha = 0.22 + 0.78 * v;
-        ctx.fillRect(gx + x * PITCH + (PITCH - s) / 2, y * PITCH + (PITCH - s) / 2, s, s);
+        ctx.fillRect(gx + x * PITCH + (PITCH - s) / 2, gy + y * PITCH + (PITCH - s) / 2, s, s);
       }
     }
     ctx.globalAlpha = 1;
@@ -402,14 +407,16 @@
     if (title) boxes.push(title.getBoundingClientRect());
     var ctas = wrap.querySelector('.intro-ctas');
     if (ctas) {
-      var c = ctas.getBoundingClientRect(), btns = ctas.querySelectorAll('.cta'), last = btns[btns.length - 1].getBoundingClientRect();
-      boxes.push({ left: c.left, top: c.top, right: last.right, bottom: c.bottom, width: last.right - c.left });
+      // The button and the email line (just their own width, not the row's).
+      [].forEach.call(ctas.querySelectorAll('.cta, .email-copy'), function (el) {
+        boxes.push(el.getBoundingClientRect());
+      });
     }
     var PAD = 2, SOFT = 5;
     boxes.forEach(function (b) {
       if (!b.width) return;
       var x0 = (b.left - rect.left - gx) / PITCH - PAD, x1 = (b.right - rect.left - gx) / PITCH + PAD;
-      var y0 = (b.top - rect.top) / PITCH - PAD, y1 = (b.bottom - rect.top) / PITCH + PAD;
+      var y0 = (b.top - rect.top - gy) / PITCH - PAD, y1 = (b.bottom - rect.top - gy) / PITCH + PAD;
       for (var y = 0; y < rows; y++) {
         for (var x = 0; x < cols; x++) {
           var ddx = Math.max(x0 - x, 0, x - x1), ddy = Math.max(y0 - y, 0, y - y1);
@@ -452,15 +459,21 @@
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
     if (game.align === 'right') {
-      gx = cssW - cols * PITCH;    // grid flush with the right edge
-      bx = cols - 8 * SQ;          // board at the right end (cropped on the left if too narrow)
+      // Homepage: the canvas runs the full width of the window, but the board
+      // itself ends at the right edge of the text column (the banner), with
+      // faint squares carrying on to both edges of the window.
+      // The dots sit on the same 5px grid as the page's background dots and
+      // the cursor light (both fixed to the window), so they line up exactly.
+      gx = mod(-rect.left, PITCH);
+      cols = Math.floor((cssW - gx) / PITCH);
+      var wrapRight = wrap.getBoundingClientRect().right;
+      bx = Math.round((wrapRight - rect.left - gx) / PITCH) - 8 * SQ; // (cropped on the left if the window is too narrow)
     } else {
       gx = (cssW - cols * PITCH) / 2;
       bx = Math.floor((cols - 8 * SQ) / 2);
     }
     field.width = cols;
     field.height = rows;
-    // Homepage: the faint squares left of the board fade out to nothing at the left edge.
     // Homepage: the board is cut off after four ranks, so the dots fade out
     // over the bottom half-rank and the extra tail rows instead of stopping
     // at a hard edge.
@@ -469,9 +482,17 @@
     for (var y = 0; y < rows; y++) {
       fade.push(F && y >= rows - F ? smooth((rows - y - 0.5) / F) : 1);
     }
+    // Homepage: the faint squares either side of the board fade out to
+    // nothing at the edges of the window.
     edge = [];
+    var bEnd = bx + 8 * SQ;
     for (var x = 0; x < cols; x++) {
-      edge.push(game.align === 'right' && x < bx ? smooth(x / bx) : 1);
+      var e = 1;
+      if (game.align === 'right') {
+        if (x < bx) e = smooth(x / bx);
+        else if (x >= bEnd) e = smooth((cols - 1 - x) / Math.max(1, cols - 1 - bEnd));
+      }
+      edge.push(e);
     }
     buildMask(rect);
     draw(performance.now());
@@ -514,6 +535,13 @@
 
   if (window.ResizeObserver) new ResizeObserver(resize).observe(wrap);
   else window.addEventListener('resize', resize);
+  // Homepage: redraw on scroll when the animation is idle, so the dots stay on
+  // the window's grid (while it runs, every frame does this anyway).
+  if (game.align === 'right') {
+    window.addEventListener('scroll', function () {
+      if (!raf && cols) draw(performance.now());
+    }, { passive: true });
+  }
   // The full board also depends on the window's height.
   if (game.fit && window.ResizeObserver) window.addEventListener('resize', resize);
 
@@ -527,7 +555,7 @@
 
   wrap.addEventListener('pointermove', function (e) {
     var rect = canvas.getBoundingClientRect();
-    pointer = { x: (e.clientX - rect.left - gx) / PITCH, y: (e.clientY - rect.top) / PITCH };
+    pointer = { x: (e.clientX - rect.left - gx) / PITCH, y: (e.clientY - rect.top - gy) / PITCH };
   });
   wrap.addEventListener('pointerleave', function () { pointer = null; });
 

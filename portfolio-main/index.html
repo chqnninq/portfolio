@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/favicon.png">
 
-  <link rel="preload" href="/fonts/plex-sans.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
 
   <link rel="stylesheet" href="styles.css" />
   <script>
@@ -38,7 +38,7 @@
       <a class="music-link" href="https://open.spotify.com/track/6hoGuPbmWRl5uw6DD1Nbbq" target="_blank" rel="noopener noreferrer" title="Bygone Days by Joe Hisaishi, on Spotify">
         <svg class="music-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>
         <span class="music-title">Bygone Days</span>
-        <span class="music-artist">/ Joe Hisaishi</span>
+        <span class="music-artist">&middot; Joe Hisaishi</span>
       </a>
       <button class="music-sound" type="button" aria-pressed="false" aria-label="Play song">
         <svg class="icon-off" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 8a5 5 0 0 1 1.9 6.1M17.7 5a9 9 0 0 1 2.4 10.3M6 15H4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h2l3.5-4.5A.8.8 0 0 1 11 5v14a.8.8 0 0 1-1.5.5zM3 3l18 18"/></svg>
@@ -68,19 +68,14 @@
             <span>Book a call</span>
             <svg class="cta-arrow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
           </a>
-          <a class="cta cta--email" href="mailto:channingc421@gmail.com" data-email="channingc421@gmail.com" aria-label="Copy email address: channingc421@gmail.com">
-            <span class="cta-icon-swap" aria-hidden="true">
-              <svg class="cta-icon cta-icon--mail" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>
-              <svg class="cta-icon cta-icon--check" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+          <a class="email-copy" href="mailto:channingc421@gmail.com" data-email="channingc421@gmail.com" title="Copy email address">
+            <svg class="email-copy-mail" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>
+            <span>channingc421@gmail.com</span>
+            <span class="email-copy-icon" aria-hidden="true">
+              <svg class="email-copy-icon--copy" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/></svg>
+              <svg class="email-copy-icon--check" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
             </span>
-            <span class="cta-label-swap">
-              <span class="cta-label cta-label--idle">Email</span>
-              <span class="cta-label cta-label--done" aria-hidden="true">Copied</span>
-            </span>
-            <span class="cta-tip" aria-hidden="true">
-              <span class="cta-tip-addr">channingc421@gmail.com</span>
-              <span class="cta-tip-hint" data-idle="Click to copy" data-done="Copied"></span>
-            </span>
+            <span class="email-copy-done" aria-hidden="true">Copied</span>
           </a>
           <span class="visually-hidden" role="status" data-email-status></span>
         </div>
@@ -94,15 +89,11 @@
       </p>
 
       <p class="reveal" style="--i:4">
-        I study Mechanical Engineering at the University of British Columbia on a full-ride scholarship in my hometown of Vancouver.
-      </p>
-
-      <p class="reveal" style="--i:5">
-        My interests include travelling, blitz chess, the works of Bruce Lee, and fiddling with any kind of hardware.
+        I study Mechanical Engineering at the University of British Columbia on a full-ride scholarship in my hometown of Vancouver. My interests include travelling, blitz chess, the works of Bruce Lee, and fiddling with any kind of hardware.
       </p>
     </section>
 
-    <footer class="site-footer reveal" style="--i:6">
+    <footer class="site-footer reveal" style="--i:5">
       <div class="site-footer-links">
         <a href="https://www.linkedin.com/in/channing-chen/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn"><svg class="site-footer-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 1 1 0-4.125 2.062 2.062 0 0 1 0 4.125zM7.119 20.452H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></a>
         <a href="https://x.com/chqnninq" target="_blank" rel="noopener noreferrer" aria-label="X" title="X"><svg class="site-footer-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a>

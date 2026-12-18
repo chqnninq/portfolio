@@ -1,11 +1,10 @@
-// The homepage "Email" button. Hovering shows the address in a small label
-// under it; clicking copies the address, and the button and label say
-// "Copied" for two seconds. No mail app, no pop-up. Without JavaScript the
-// button is a plain mailto: link.
+// The email address under "Book a call": clicking it copies the address, the
+// copy icon turns into a tick and "Copied" shows beside it for two seconds.
+// No pop-up, no mail app. Without JavaScript it's a plain mailto: link.
 (function () {
-  var btn = document.querySelector('[data-email]');
-  if (!btn) return;
-  var email = btn.getAttribute('data-email');
+  var link = document.querySelector('[data-email]');
+  if (!link) return;
+  var email = link.getAttribute('data-email');
   var status = document.querySelector('[data-email-status]');
   var timer = 0;
 
@@ -29,24 +28,23 @@
     });
   }
 
-  function reset() {
-    btn.classList.remove('is-copied', 'is-failed');
-    if (status) status.textContent = '';
-  }
-
-  btn.addEventListener('click', function (e) {
+  link.addEventListener('click', function (e) {
     e.preventDefault();
     clearTimeout(timer);
     copy(email).then(function () {
-      btn.classList.remove('is-failed');
-      btn.classList.add('is-copied');
+      link.classList.add('is-copied');
       if (status) status.textContent = 'Email address copied';
-      timer = setTimeout(reset, 2000);
+      timer = setTimeout(function () {
+        link.classList.remove('is-copied');
+        if (status) status.textContent = '';
+      }, 2000);
     }, function () {
-      // Copy blocked: keep the address showing so it can be selected by hand.
-      btn.classList.add('is-failed');
-      if (status) status.textContent = email;
-      timer = setTimeout(reset, 6000);
+      // Copy blocked: select the address so it can be copied by hand.
+      var range = document.createRange();
+      range.selectNodeContents(link.querySelector('span'));
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
     });
   });
 })();

@@ -4,33 +4,15 @@
    so existing pages keep working; only their presentation changed.
    --------------------------------------------------------------- */
 
-/* IBM Plex Sans for text (variable font, latin subset), IBM Plex Mono for
-   small labels (years, captions, buttons). Self-hosted; licence in
-   fonts/IBM-Plex-LICENSE.txt. Plex Sans is preloaded in every page's <head>;
-   "block" keeps text from drawing in a fallback font first and re-wrapping
-   when it arrives. */
+/* Inter, self-hosted (variable font, latin subset, weights 100–900).
+   Preloaded in every page's <head>; "block" keeps text from drawing in a
+   fallback font first and re-wrapping when Inter arrives. */
 @font-face {
-  font-family: 'IBM Plex Sans';
+  font-family: 'Inter';
   font-style: normal;
-  font-weight: 100 700;
+  font-weight: 100 900;
   font-display: block;
-  src: url('/fonts/plex-sans.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('/fonts/plex-mono-400.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url('/fonts/plex-mono-500.woff2') format('woff2');
+  src: url('/fonts/inter-latin.woff2') format('woff2');
 }
 
 :root {
@@ -69,7 +51,7 @@ html {
 }
 
 body {
-  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
   font-size: 1.0625rem;
   line-height: 1.75;
   background-color: var(--bg);
@@ -334,6 +316,43 @@ body::before {
   opacity: 0.16;
 }
 
+/* ---------- Background grid ----------
+   The same dot grid, very faint, across the sides of every page; it fades
+   out towards the text column so nothing sits behind the text (on phones the
+   column is the whole screen, so there's none). It lines up with the cursor
+   light's dots, so the cursor looks like it's lighting up this grid. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--text);
+  opacity: 0.09;
+  -webkit-mask-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='5'%3E%3Crect x='1.4' y='1.4' width='2.2' height='2.2'/%3E%3C/svg%3E"),
+    linear-gradient(to right, #000, transparent calc(50% - 25rem), transparent calc(50% + 25rem), #000);
+  -webkit-mask-size: 5px 5px, 100% 100%;
+  -webkit-mask-repeat: repeat, no-repeat;
+  -webkit-mask-composite: source-in;
+  mask-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='5'%3E%3Crect x='1.4' y='1.4' width='2.2' height='2.2'/%3E%3C/svg%3E"),
+    linear-gradient(to right, #000, transparent calc(50% - 25rem), transparent calc(50% + 25rem), #000);
+  mask-size: 5px 5px, 100% 100%;
+  mask-repeat: repeat, no-repeat;
+  mask-composite: intersect;
+}
+
+:root[data-theme='dark'] body::after {
+  opacity: 0.07;
+}
+
+/* The homepage board's canvas is as wide as the window; never let it (or a
+   scrollbar's width) make the page scroll sideways. */
+html {
+  overflow-x: clip;
+}
+
 ::selection {
   background: var(--text);
   color: var(--bg);
@@ -524,16 +543,18 @@ hr {
 .chess-banner canvas {
   position: absolute;
   top: 0;
-  left: 0;
-  width: 100%;
+  /* Full window width: the board stays at the right of the text column, and
+     its faint squares run out to both edges of the window (chess-board.js). */
+  left: calc(50% - 50vw);
+  width: 100vw;
   height: 240px;
   color: var(--text);
-  background: var(--bg); /* hides the cursor light's dots, which wouldn't line up with the board's */
-  /* ...except at the left and bottom edges, where the board (and its
-     background) fades out so the cursor light's dots blend in with no line. */
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 5rem), linear-gradient(to bottom, #000 calc(100% - 70px), transparent);
+  /* No background: the board's dots sit on the same grid as the page's
+     background dots and the cursor light, so those show through and line up.
+     The board fades out at the sides and bottom. */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 5rem, #000 calc(100% - 5rem), transparent), linear-gradient(to bottom, #000 calc(100% - 70px), transparent);
   -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to right, transparent, #000 5rem), linear-gradient(to bottom, #000 calc(100% - 70px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 5rem, #000 calc(100% - 5rem), transparent), linear-gradient(to bottom, #000 calc(100% - 70px), transparent);
   mask-composite: intersect;
 }
 
@@ -585,12 +606,14 @@ hr {
   z-index: 1;
 }
 
-/* ---------- Book a call / Email buttons (under the name) ----------
-   Quiet outlined buttons, frosted so the board's dots don't show through.
-   "Email" copies the address (email-copy.js). */
+/* ---------- Book a call + email (under the name) ----------
+   Kept quiet to match the rest of the site: a plain outlined button that
+   only changes colour on hover, and the email address as small text below
+   it. Clicking the address copies it (email-copy.js). */
 .intro-ctas {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 0.5rem;
   margin-top: 0.875rem;
 }
@@ -599,213 +622,114 @@ hr {
   display: inline-flex;
   align-items: center;
   gap: 0.4375rem;
-  height: 2rem;
-  padding: 0 0.75rem 0 0.6875rem;
+  height: 1.875rem;
+  padding: 0 0.6875rem 0 0.625rem;
   border: 1px solid var(--rule);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
+  background: var(--bg);
   color: var(--text);
   font-size: 0.8125rem;
   font-weight: 500;
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.12s ease;
+  transition: border-color 0.18s ease;
 }
 
 .cta:hover {
   border-color: var(--faint);
-  background: color-mix(in srgb, var(--text) 4%, var(--bg));
 }
 
-.cta:active {
-  transform: scale(0.97);
-}
-
-.cta:focus-visible {
+.cta:focus-visible,
+.email-copy:focus-visible {
   outline: 2px solid var(--muted);
   outline-offset: 2px;
 }
 
 .cta-icon {
-  width: 0.9375rem;
-  height: 0.9375rem;
+  width: 0.875rem;
+  height: 0.875rem;
   flex: none;
   color: var(--muted);
-  transition: color 0.2s ease;
-}
-
-.cta:hover .cta-icon {
-  color: var(--text);
 }
 
 .cta-arrow {
-  width: 0.75rem;
-  height: 0.75rem;
+  width: 0.6875rem;
+  height: 0.6875rem;
   margin-left: -0.125rem;
   color: var(--faint);
-  transition: transform 0.2s ease, color 0.2s ease;
 }
 
-.cta:hover .cta-arrow {
+/* The address: small muted text with a copy icon. On click the icon becomes
+   a tick and "Copied" shows next to it for two seconds. */
+.email-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  padding: 0.125rem 0.125rem 0.125rem calc(0.625rem + 1px); /* envelope lines up under the button's calendar icon */
+  font-size: 0.8125rem;
+  color: var(--muted);
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.18s ease;
+}
+
+.email-copy:hover {
   color: var(--text);
-  transform: translate(1.5px, -1.5px);
 }
 
-/* Email: the mail icon turns into a tick, and "Email" slides into the address. */
-.cta-icon-swap {
-  position: relative;
-  width: 0.9375rem;
-  height: 0.9375rem;
+.email-copy-mail {
+  width: 0.875rem;
+  height: 0.875rem;
   flex: none;
+  color: var(--faint);
 }
 
-.cta-icon-swap .cta-icon {
+.email-copy-icon {
+  position: relative;
+  width: 0.8125rem;
+  height: 0.8125rem;
+  flex: none;
+  color: var(--faint);
+}
+
+.email-copy:hover .email-copy-icon {
+  color: var(--muted);
+}
+
+.email-copy-icon svg {
   position: absolute;
   inset: 0;
-  transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s ease;
+  width: 100%;
+  height: 100%;
+  transition: opacity 0.18s ease;
 }
 
-.cta-icon--check {
+.email-copy-icon--check,
+.email-copy.is-copied .email-copy-icon--copy {
   opacity: 0;
-  transform: scale(0.6);
 }
 
-.cta--email.is-copied .cta-icon--mail {
-  opacity: 0;
-  transform: scale(0.6);
-}
-
-.cta--email.is-copied .cta-icon--check {
+.email-copy.is-copied .email-copy-icon--check {
   opacity: 1;
-  transform: none;
   color: var(--text);
 }
 
-/* Email: the button keeps its size. Hover shows the address in a small
-   label underneath; clicking copies it, the icon turns into a tick, the text
-   reads "Copied" and so does the label, for two seconds (email-copy.js). */
-.cta--email {
-  position: relative;
-  z-index: 2;
-}
-
-.cta-label-swap {
-  display: grid;
-}
-
-.cta-label {
-  grid-area: 1 / 1;
-  transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.cta-label--done {
+.email-copy-done {
+  color: var(--faint);
   opacity: 0;
-  transform: translateY(3px);
+  transition: opacity 0.18s ease;
 }
 
-.cta--email.is-copied .cta-label--idle {
-  opacity: 0;
-  transform: translateY(-3px);
-}
-
-.cta--email.is-copied .cta-label--done {
+.email-copy.is-copied .email-copy-done {
   opacity: 1;
-  transform: none;
-}
-
-.cta-tip {
-  position: absolute;
-  top: calc(100% + 0.5rem);
-  left: 50%;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.375rem 0.625rem;
-  border-radius: 0.4375rem;
-  background: var(--text);
-  color: var(--bg);
-  font-size: 0.75rem;
-  font-weight: 400;
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  transform: translate(-50%, -3px);
-  transition: opacity 0.15s ease, transform 0.2s ease;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
-}
-
-.cta-tip-hint {
-  opacity: 0.6;
-}
-
-.cta-tip-hint::after {
-  content: attr(data-idle);
-}
-
-.cta--email.is-copied .cta-tip-hint {
-  opacity: 1;
-}
-
-.cta--email.is-copied .cta-tip-hint::after {
-  content: "\2713  " attr(data-done);
-}
-
-@media (hover: hover) {
-  .cta--email:hover .cta-tip {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
-}
-
-.cta--email:focus-visible .cta-tip,
-.cta--email.is-copied .cta-tip,
-.cta--email.is-failed .cta-tip {
-  opacity: 1;
-  transform: translate(-50%, 0);
-}
-
-/* Copy blocked: the label stays up so the address can be selected by hand. */
-.cta--email.is-failed .cta-tip {
-  pointer-events: auto;
-  -webkit-user-select: all;
-  user-select: all;
-}
-
-/* Phones: the label lines up with the right edge of the Email button and
-   extends left (centred, it would run off the screen). */
-@media (max-width: 560px) {
-  .cta-tip {
-    left: auto;
-    right: 0;
-    transform: translateY(-3px);
-  }
-
-  .cta--email:hover .cta-tip,
-  .cta--email.is-copied .cta-tip,
-  .cta--email.is-failed .cta-tip,
-  .cta--email:focus-visible .cta-tip {
-    transform: none;
-  }
-}
-
-/* Small phones: a little tighter so both buttons stay on one line once the
-   address is showing. */
-@media (max-width: 420px) {
-  .intro-ctas { gap: 0.375rem; }
-  .cta { gap: 0.375rem; padding: 0 0.625rem 0 0.5625rem; font-size: 0.78125rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .cta,
-  .cta-label,
-  .cta-tip,
-  .cta-icon-swap .cta-icon,
-  .cta-arrow {
+  .email-copy,
+  .email-copy-icon svg,
+  .email-copy-done {
     transition: none;
   }
 }
@@ -1793,28 +1717,4 @@ hr {
     margin-top: auto;
     padding-top: 1.5rem;
   }
-}
-
-/* ---------------------------------------------------------------
-   Small labels in IBM Plex Mono: years, the chess captions, project
-   meta lines and the homepage buttons.
-   --------------------------------------------------------------- */
-.experience-year,
-.project-tile-year,
-.project-meta,
-.chess-banner .chess-title,
-.chess-board-caption,
-.cta {
-  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: -0.01em;
-}
-
-.experience-year,
-.project-tile-year {
-  font-size: 0.8125rem;
-}
-
-.chess-banner .chess-title,
-.chess-board-caption {
-  font-size: 0.75rem;
 }
