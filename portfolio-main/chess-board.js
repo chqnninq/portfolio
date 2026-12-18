@@ -3,10 +3,9 @@
 // settings are in GAMES below.
 //
 // - Homepage (data-chess="immortal"): the Immortal Game, Anderssen v
-//   Kieseritzky, London 1851. Shows the top four ranks behind the profile
-//   photo and name. On desktop the board spans the text column and its bottom
-//   rows fade out behind the bio; on phones it sits at the right end with
-//   fainter squares carrying on to the left (cropped on narrow screens). From the real
+//   Kieseritzky, London 1851. Shows the top four ranks at the right end of the
+//   banner, behind the profile photo and name, with fainter squares carrying on
+//   to the left (cropped from the left on narrow screens). From the real
 //   position after 20. Ke2 it plays 20...Na6 to 23. Be7#, holds the mate, then
 //   fades and starts over.
 // - 404 page (data-chess="swindle"): Evans v Reshevsky, US Championship
@@ -45,12 +44,10 @@
       opening: IMMORTAL.slice(0, 39),  // replayed instantly: up to 20. Ke2
       moves: IMMORTAL.slice(39),       // 20...Na6 21. Nxg7+ Kd8 22. Qf6+ Nxf6 23. Be7#
       marks: ['', '+', '', '+', '', '#'],
-      view: 4,             // ranks shown, from the top
+      view: 4,             // ranks shown, from the top (4 x 12 x 5 = 240px tall)
       tail: 10,            // then 10 more rows of dots (50px) of the next rank, fading out
-      wideTail: 24,        // desktop: 24 rows (120px), fading out behind the bio
-      align: 'right',      // board ends at the right edge of the text column
+      align: 'right',      // board at the right end, fainter squares to the left
       fit: false,          // keep full-size squares; crop on narrow screens
-      wide: '(min-width: 561px)', // here the squares grow so the board spans the column
       loop: true,
       plyTime: 2800,       // ms between moves
       firstDelay: 2800     // ms before the first move
@@ -85,7 +82,7 @@
   var fctx = field.getContext('2d', { willReadFrequently: true });
 
   var cssW = 0, cssH = 0, dpr = 1, gx = 0, gy = 0;
-  var SQ = MAX_SQ, tail = game.tail || 0, cols = 0, rows = game.view * SQ + tail, bx = 0, edge = [], fade = [], mask = null;
+  var SQ = MAX_SQ, cols = 0, rows = game.view * SQ + (game.tail || 0), bx = 0, edge = [], fade = [], mask = null;
   var color = '#000';
   var pieces = [], ply = 0, lastMove = null, check = null;
   var nextAt = 0, endAt = 0, fadeIn = -1e9, fadeOut = 0;
@@ -290,7 +287,7 @@
     var lastFile = game.align === 'right' ? 8 + Math.max(0, Math.ceil((cols - bx - 8 * SQ) / SQ)) : 8;
     for (f = firstFile; f < lastFile; f++) {
       var onBoard = f >= 0 && f < 8;
-      for (r = 8 - game.view - Math.ceil(tail / SQ); r < 8; r++) {
+      for (r = 8 - game.view - (game.tail ? 1 : 0); r < 8; r++) {
         var light = (((f + r) % 2) + 2) % 2 === 1;
         fctx.fillStyle = onBoard ? (light ? '#2b2b2b' : '#111') : (light ? '#1e1e1e' : '#0b0b0b');
         fctx.fillRect(sx(f), sy(r), SQ, SQ);
@@ -390,9 +387,8 @@
   // ---- Sizing, theme, visibility, pointer ----
   function smooth(t) { t = clamp01(t); return t * t * (3 - 2 * t); }
 
-  // Dim the dots under the profile photo, the name, the button, the game title
-  // and (on desktop) the bio (with a soft edge), so text on top of the board
-  // stays readable.
+  // Dim the dots under the profile photo, the name and the game title (with a
+  // soft edge), so text on top of the board stays readable.
   function buildMask(rect) {
     mask = new Float32Array(cols * rows);
     mask.fill(1);
@@ -412,14 +408,6 @@
       // The button (just its own width, not the row's).
       [].forEach.call(ctas.querySelectorAll('.cta'), function (el) {
         boxes.push(el.getBoundingClientRect());
-      });
-    }
-    // Desktop: the board's bottom rows run behind the first lines of the bio.
-    if (tail > (game.tail || 0)) {
-      [].forEach.call(document.querySelectorAll('.intro > p'), function (p) {
-        var r = document.createRange();
-        r.selectNodeContents(p);
-        [].forEach.call(r.getClientRects(), function (line) { boxes.push(line); });
       });
     }
     var PAD = 2, SOFT = 5;
@@ -454,16 +442,8 @@
     var width = canvas.getBoundingClientRect().width;
     if (!width) return;
     cols = Math.floor(width / PITCH);
-    // Desktop homepage: squares as big as fit, so the eight files span the
-    // whole text column (from the photo's left edge to "Portfolio").
-    var wide = game.wide && window.matchMedia && window.matchMedia(game.wide).matches;
-    tail = wide ? game.wideTail : (game.tail || 0);
-    if (game.fit) SQ = Math.max(4, Math.min(MAX_SQ, Math.floor(cols / 8), heightLimit()));
-    else if (wide) {
-      var r0 = canvas.getBoundingClientRect();
-      SQ = Math.floor(Math.round((wrap.getBoundingClientRect().right - r0.left - mod(-r0.left, PITCH)) / PITCH) / 8);
-    } else SQ = MAX_SQ;
-    rows = game.view * SQ + tail;
+    SQ = game.fit ? Math.max(4, Math.min(MAX_SQ, Math.floor(cols / 8), heightLimit())) : MAX_SQ;
+    rows = game.view * SQ + (game.tail || 0);
     canvas.style.height = rows * PITCH + 'px';
     // Full board (404): the canvas is exactly the board, left-aligned with the text.
     if (game.fit) {
@@ -499,7 +479,7 @@
     // over the bottom half-rank and the extra tail rows instead of stopping
     // at a hard edge.
     fade = [];
-    var F = game.view < 8 ? Math.round(SQ / 2) + tail : 0;
+    var F = game.view < 8 ? Math.round(SQ / 2) + (game.tail || 0) : 0;
     for (var y = 0; y < rows; y++) {
       fade.push(F && y >= rows - F ? smooth((rows - y - 0.5) / F) : 1);
     }
