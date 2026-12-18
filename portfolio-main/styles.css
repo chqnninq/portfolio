@@ -537,8 +537,9 @@ hr {
 }
 
 /* Homepage header: the chess banner (chess-banner.js) behind the profile photo
-   and name. It's 240px tall: the top four ranks of the board (12-dot squares
-   at 5px) at the right end, with fainter squares carrying on to the left. The
+   and name: the top four ranks of the board. On desktop the squares are sized
+   to span the text column; on phones they're 60px, at the right end, with
+   fainter squares carrying on to the left. The
    script dims the dots under the photo, name and game title so they stay
    readable. */
 .chess-banner {
@@ -621,6 +622,22 @@ hr {
 .chess-banner .intro-ctas {
   position: relative;
   z-index: 1;
+}
+
+/* Desktop: the board spans the whole text column (chess-board.js sizes the
+   squares), so there's no fade at its left edge. Its bottom rank and the
+   fading rows under it run behind the first lines of the bio, which sit on
+   top. */
+@media (min-width: 561px) {
+  .chess-banner canvas {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 70px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 70px), transparent);
+  }
+
+  .page-home .intro > p {
+    position: relative;
+    z-index: 1;
+  }
 }
 
 /* ---------- Book a call (under the name) ----------
