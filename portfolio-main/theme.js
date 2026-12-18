@@ -45,13 +45,26 @@
     button.title = 'Switch to ' + next + ' mode';
   }
 
-  button.addEventListener('click', function () {
-    var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  // Switching fades the whole page from one theme to the other (0.3s,
+  // see "Theme fade" in styles.css). Browsers without view transitions, or
+  // with reduced motion on, just switch.
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function apply(next) {
     root.dataset.theme = next;
     try {
       localStorage.setItem('theme', next);
     } catch (e) {}
     label();
+  }
+
+  button.addEventListener('click', function () {
+    var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    if (document.startViewTransition && !reduce.matches) {
+      document.startViewTransition(function () { apply(next); });
+    } else {
+      apply(next);
+    }
   });
 
   label();

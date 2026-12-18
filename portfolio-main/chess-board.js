@@ -45,6 +45,7 @@
       moves: IMMORTAL.slice(39),       // 20...Na6 21. Nxg7+ Kd8 22. Qf6+ Nxf6 23. Be7#
       marks: ['', '+', '', '+', '', '#'],
       view: 4,             // ranks shown, from the top (4 x 12 x 5 = 240px tall)
+      tail: 10,            // then 10 more rows of dots (50px) of the next rank, fading out
       align: 'right',      // board at the right end, fainter squares to the left
       fit: false,          // keep full-size squares; crop on narrow screens
       loop: true,
@@ -81,7 +82,7 @@
   var fctx = field.getContext('2d', { willReadFrequently: true });
 
   var cssW = 0, cssH = 0, dpr = 1, gx = 0;
-  var SQ = MAX_SQ, cols = 0, rows = game.view * SQ, bx = 0, edge = [], fade = [], mask = null;
+  var SQ = MAX_SQ, cols = 0, rows = game.view * SQ + (game.tail || 0), bx = 0, edge = [], fade = [], mask = null;
   var color = '#000';
   var pieces = [], ply = 0, lastMove = null, check = null;
   var nextAt = 0, endAt = 0, fadeIn = -1e9, fadeOut = 0;
@@ -285,7 +286,7 @@
     var firstFile = game.align === 'right' ? Math.min(0, -Math.ceil(bx / SQ)) : 0;
     for (f = firstFile; f < 8; f++) {
       var onBoard = f >= 0;
-      for (r = 8 - game.view; r < 8; r++) {
+      for (r = 8 - game.view - (game.tail ? 1 : 0); r < 8; r++) {
         var light = (((f + r) % 2) + 2) % 2 === 1;
         fctx.fillStyle = onBoard ? (light ? '#2b2b2b' : '#111') : (light ? '#1e1e1e' : '#0b0b0b');
         fctx.fillRect(sx(f), sy(r), SQ, SQ);
@@ -437,7 +438,7 @@
     if (!width) return;
     cols = Math.floor(width / PITCH);
     SQ = game.fit ? Math.max(4, Math.min(MAX_SQ, Math.floor(cols / 8), heightLimit())) : MAX_SQ;
-    rows = game.view * SQ;
+    rows = game.view * SQ + (game.tail || 0);
     canvas.style.height = rows * PITCH + 'px';
     // Full board (404): the canvas is exactly the board, left-aligned with the text.
     if (game.fit) {
@@ -459,17 +460,18 @@
     }
     field.width = cols;
     field.height = rows;
-    // Homepage: the faint squares left of the board fade out towards the left edge.
+    // Homepage: the faint squares left of the board fade out to nothing at the left edge.
     // Homepage: the board is cut off after four ranks, so the dots fade out
-    // over the bottom rank instead of stopping at a hard edge.
+    // over the bottom half-rank and the extra tail rows instead of stopping
+    // at a hard edge.
     fade = [];
-    var F = game.view < 8 ? SQ : 0;
+    var F = game.view < 8 ? Math.round(SQ / 2) + (game.tail || 0) : 0;
     for (var y = 0; y < rows; y++) {
       fade.push(F && y >= rows - F ? smooth((rows - y - 0.5) / F) : 1);
     }
     edge = [];
     for (var x = 0; x < cols; x++) {
-      edge.push(game.align === 'right' && x < bx ? 0.15 + 0.85 * smooth(x / bx) : 1);
+      edge.push(game.align === 'right' && x < bx ? smooth(x / bx) : 1);
     }
     buildMask(rect);
     draw(performance.now());

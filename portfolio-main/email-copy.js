@@ -1,6 +1,7 @@
-// The homepage "Email" button: clicking it copies the address and the button
-// opens up to show it, with a tick for a moment. No mail app, no pop-up.
-// Without JavaScript it's a plain mailto: link.
+// The homepage "Email" button. Hovering shows the address in a small label
+// under it; clicking copies the address, and the button and label say
+// "Copied" for two seconds. No mail app, no pop-up. Without JavaScript the
+// button is a plain mailto: link.
 (function () {
   var btn = document.querySelector('[data-email]');
   if (!btn) return;
@@ -28,20 +29,24 @@
     });
   }
 
+  function reset() {
+    btn.classList.remove('is-copied', 'is-failed');
+    if (status) status.textContent = '';
+  }
+
   btn.addEventListener('click', function (e) {
     e.preventDefault();
-    btn.classList.add('is-open'); // the address stays visible after this
+    clearTimeout(timer);
     copy(email).then(function () {
+      btn.classList.remove('is-failed');
       btn.classList.add('is-copied');
       if (status) status.textContent = 'Email address copied';
-      clearTimeout(timer);
-      timer = setTimeout(function () {
-        btn.classList.remove('is-copied');
-        if (status) status.textContent = '';
-      }, 2000);
+      timer = setTimeout(reset, 2000);
     }, function () {
-      // Copy blocked: the address is showing, so it can still be selected by hand.
+      // Copy blocked: keep the address showing so it can be selected by hand.
+      btn.classList.add('is-failed');
       if (status) status.textContent = email;
+      timer = setTimeout(reset, 6000);
     });
   });
 })();
