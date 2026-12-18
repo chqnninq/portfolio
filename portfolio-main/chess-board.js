@@ -281,9 +281,8 @@
     fctx.fillStyle = '#000';
     fctx.fillRect(0, 0, cols, rows);
 
-    // Squares: the board itself, then (on the homepage) fainter ones carrying
-    // on to the left.
-    var firstFile = game.align === 'right' ? Math.min(0, -Math.ceil(bx / SQ)) : 0;
+    // Squares: just the board (on a narrow window it's cropped on the left).
+    var firstFile = 0;
     var lastFile = game.align === 'right' ? 8 + Math.max(0, Math.ceil((cols - bx - 8 * SQ) / SQ)) : 8;
     for (f = firstFile; f < lastFile; f++) {
       var onBoard = f >= 0 && f < 8;
