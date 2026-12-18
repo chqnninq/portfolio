@@ -282,7 +282,7 @@
     fctx.fillRect(0, 0, cols, rows);
 
     // Squares: the board itself, then (on the homepage) fainter ones carrying
-    // on to both edges of the window.
+    // on to the left.
     var firstFile = game.align === 'right' ? Math.min(0, -Math.ceil(bx / SQ)) : 0;
     var lastFile = game.align === 'right' ? 8 + Math.max(0, Math.ceil((cols - bx - 8 * SQ) / SQ)) : 8;
     for (f = firstFile; f < lastFile; f++) {
@@ -407,8 +407,8 @@
     if (title) boxes.push(title.getBoundingClientRect());
     var ctas = wrap.querySelector('.intro-ctas');
     if (ctas) {
-      // The button and the email line (just their own width, not the row's).
-      [].forEach.call(ctas.querySelectorAll('.cta, .email-copy'), function (el) {
+      // The button (just its own width, not the row's).
+      [].forEach.call(ctas.querySelectorAll('.cta'), function (el) {
         boxes.push(el.getBoundingClientRect());
       });
     }
@@ -459,9 +459,8 @@
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
     if (game.align === 'right') {
-      // Homepage: the canvas runs the full width of the window, but the board
-      // itself ends at the right edge of the text column (the banner), with
-      // faint squares carrying on to both edges of the window.
+      // Homepage: the board ends at the right edge of the text column, with
+      // faint squares carrying on to the left.
       // The dots sit on the same 5px grid as the page's background dots and
       // the cursor light (both fixed to the window), so they line up exactly.
       gx = mod(-rect.left, PITCH);
@@ -482,8 +481,8 @@
     for (var y = 0; y < rows; y++) {
       fade.push(F && y >= rows - F ? smooth((rows - y - 0.5) / F) : 1);
     }
-    // Homepage: the faint squares either side of the board fade out to
-    // nothing at the edges of the window.
+    // Homepage: the faint squares left of the board fade out to nothing at
+    // the left edge.
     edge = [];
     var bEnd = bx + 8 * SQ;
     for (var x = 0; x < cols; x++) {

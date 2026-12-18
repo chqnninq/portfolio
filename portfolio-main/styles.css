@@ -347,12 +347,6 @@ body::after {
   opacity: 0.07;
 }
 
-/* The homepage board's canvas is as wide as the window; never let it (or a
-   scrollbar's width) make the page scroll sideways. */
-html {
-  overflow-x: clip;
-}
-
 ::selection {
   background: var(--text);
   color: var(--bg);
@@ -516,8 +510,30 @@ hr {
   margin-top: 4.25rem;
 }
 
+.intro p {
+  font-size: 0.9375rem;
+  line-height: 1.7;
+}
+
 .intro p + p {
-  margin-top: 1.4rem;
+  margin-top: 1rem;
+}
+
+/* Bio email: clicking copies it (email-copy.js) and "(copied)" shows after
+   it for two seconds. */
+.email-copied {
+  color: var(--faint);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.email-copied.is-on {
+  opacity: 1;
+}
+
+/* Keeps hyphenated words like "de-risking" from splitting across lines. */
+.nowrap {
+  white-space: nowrap;
 }
 
 /* Homepage header: the chess banner (chess-banner.js) behind the profile photo
@@ -543,18 +559,16 @@ hr {
 .chess-banner canvas {
   position: absolute;
   top: 0;
-  /* Full window width: the board stays at the right of the text column, and
-     its faint squares run out to both edges of the window (chess-board.js). */
-  left: calc(50% - 50vw);
-  width: 100vw;
+  left: 0;
+  width: 100%;
   height: 240px;
   color: var(--text);
   /* No background: the board's dots sit on the same grid as the page's
      background dots and the cursor light, so those show through and line up.
-     The board fades out at the sides and bottom. */
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 5rem, #000 calc(100% - 5rem), transparent), linear-gradient(to bottom, #000 calc(100% - 70px), transparent);
+     The board fades out at the left edge and the bottom. */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 5rem), linear-gradient(to bottom, #000 calc(100% - 70px), transparent);
   -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to right, transparent, #000 5rem, #000 calc(100% - 5rem), transparent), linear-gradient(to bottom, #000 calc(100% - 70px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 5rem), linear-gradient(to bottom, #000 calc(100% - 70px), transparent);
   mask-composite: intersect;
 }
 
@@ -606,10 +620,9 @@ hr {
   z-index: 1;
 }
 
-/* ---------- Book a call + email (under the name) ----------
+/* ---------- Book a call (under the name) ----------
    Kept quiet to match the rest of the site: a plain outlined button that
-   only changes colour on hover, and the email address as small text below
-   it. Clicking the address copies it (email-copy.js). */
+   only changes colour on hover. */
 .intro-ctas {
   display: flex;
   flex-direction: column;
@@ -640,8 +653,7 @@ hr {
   border-color: var(--faint);
 }
 
-.cta:focus-visible,
-.email-copy:focus-visible {
+.cta:focus-visible {
   outline: 2px solid var(--muted);
   outline-offset: 2px;
 }
@@ -660,76 +672,8 @@ hr {
   color: var(--faint);
 }
 
-/* The address: small muted text with a copy icon. On click the icon becomes
-   a tick and "Copied" shows next to it for two seconds. */
-.email-copy {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4375rem;
-  padding: 0.125rem 0.125rem 0.125rem calc(0.625rem + 1px); /* envelope lines up under the button's calendar icon */
-  font-size: 0.8125rem;
-  color: var(--muted);
-  text-decoration: none;
-  cursor: pointer;
-  transition: color 0.18s ease;
-}
-
-.email-copy:hover {
-  color: var(--text);
-}
-
-.email-copy-mail {
-  width: 0.875rem;
-  height: 0.875rem;
-  flex: none;
-  color: var(--faint);
-}
-
-.email-copy-icon {
-  position: relative;
-  width: 0.8125rem;
-  height: 0.8125rem;
-  flex: none;
-  color: var(--faint);
-}
-
-.email-copy:hover .email-copy-icon {
-  color: var(--muted);
-}
-
-.email-copy-icon svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  transition: opacity 0.18s ease;
-}
-
-.email-copy-icon--check,
-.email-copy.is-copied .email-copy-icon--copy {
-  opacity: 0;
-}
-
-.email-copy.is-copied .email-copy-icon--check {
-  opacity: 1;
-  color: var(--text);
-}
-
-.email-copy-done {
-  color: var(--faint);
-  opacity: 0;
-  transition: opacity 0.18s ease;
-}
-
-.email-copy.is-copied .email-copy-done {
-  opacity: 1;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .cta,
-  .email-copy,
-  .email-copy-icon svg,
-  .email-copy-done {
+  .cta {
     transition: none;
   }
 }
@@ -1631,11 +1575,11 @@ hr {
 
 /* ---------------------------------------------------------------
    Homepage on desktop: one screen, no scrolling. The footer sits at the
-   bottom of the window. Shorter laptop windows (760-900px) get tighter
-   spacing so it still fits. Phones, and windows under 760px, scroll as
+   bottom of the window. Shorter laptop windows (745-880px) get tighter
+   spacing so it still fits. Phones, and windows under 745px, scroll as
    normal.
    --------------------------------------------------------------- */
-@media (min-width: 561px) and (min-height: 760px) {
+@media (min-width: 561px) and (min-height: 745px) {
   html:has(body.page-home) {
     overflow: hidden;
   }
@@ -1663,7 +1607,7 @@ hr {
   }
 }
 
-@media (min-width: 561px) and (min-height: 760px) and (max-height: 899px) {
+@media (min-width: 561px) and (min-height: 745px) and (max-height: 879px) {
   .page-home .container { padding-top: 2.25rem; padding-bottom: 1.25rem; }
   .page-home .chess-banner { margin-bottom: 1.5rem; }
   .page-home .intro p + p { margin-top: 0.75rem; }
